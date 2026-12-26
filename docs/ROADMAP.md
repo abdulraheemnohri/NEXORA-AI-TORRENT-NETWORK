@@ -48,4 +48,5 @@
 - [x] Node listen/connect CLI and resumable download command
 - [x] Stable C ABI and native build scripts
 - [ ] Native desktop/mobile application UIs and packaging
-- [x] NEXORA Network Protocol Suite v0.1 design\n- [x] Trillion-identity decentralized architecture and scale-test plan\n- [ ] NMEP integration across artifact, discovery and agent message paths\n- [ ] Independent protocol and cryptographic security review\n
+- [x] NEXORA Network Protocol Suite v0.1 design\n- [x] Trillion-identity decentralized architecture and scale-test plan\n- [x] NMEP integration into authenticated TCP artifact control and piece-transfer paths
+- [ ] NMEP integration across DHT, discovery and agent message paths\n- [ ] Independent protocol and cryptographic security review\n
