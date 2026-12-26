@@ -192,6 +192,21 @@ mod tests {
     }
 
     #[test]
+    fn query_concurrency_never_exceeds_alpha() {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let peers = (0..8).map(|_| record()).collect::<Vec<_>>();
+        let mut lookup = KademliaLookup::new(id(), id()).unwrap();
+        lookup.add_records(peers, now).unwrap();
+        assert_eq!(lookup.next_batch().len(), KADEMLIA_ALPHA);
+        assert_eq!(lookup.in_flight_count(), KADEMLIA_ALPHA);
+        assert!(lookup.next_batch().is_empty());
+        let failed = lookup.in_flight.iter().next().unwrap().clone();
+        lookup.mark_failed(&failed).unwrap();
+        assert_eq!(lookup.next_batch().len(), 1);
+        assert_eq!(lookup.in_flight_count(), KADEMLIA_ALPHA);
+    }
+
+    #[test]
     fn response_must_match_in_flight_peer() {
         let peer = record();
         let peer_id = peer.peer_id.clone();
