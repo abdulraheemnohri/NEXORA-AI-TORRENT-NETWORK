@@ -92,6 +92,7 @@ impl RoutingTable {
     }
 
     pub fn len(&mut self)->anyhow::Result<usize> { self.prune_expired()?; Ok(self.records.len()) }
+    pub fn is_empty(&mut self)->anyhow::Result<bool> { self.prune_expired()?; Ok(self.records.is_empty()) }
 
     fn prune_expired(&mut self)->anyhow::Result<()> {
         let now=now_unix()?;
