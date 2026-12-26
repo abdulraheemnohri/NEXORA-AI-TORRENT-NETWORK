@@ -40,3 +40,28 @@ fn resume_state_tracks_only_matching_artifact() {
 fn rejects_oversized_piece_configuration() {
     assert!(TransferManifest::from_bytes(b"abc", 4 * 1024 * 1024 + 1).is_err());
 }
+
+#[test]
+fn empty_artifact_has_valid_zero_piece_manifest() {
+    let manifest = TransferManifest::from_bytes(&[], DEFAULT_PIECE_SIZE).unwrap();
+    assert!(manifest.piece_hashes.is_empty());
+    manifest.verify_complete(&[]).unwrap();
+}
+
+#[test]
+fn rejects_piece_from_another_artifact_and_out_of_range_index() {
+    let manifest = TransferManifest::from_bytes(b"abcdef", 3).unwrap();
+    let foreign = PiecePacket {
+        artifact_hash: "0".repeat(64),
+        index: 0,
+        data: b"abc".to_vec(),
+    };
+    assert!(manifest.verify_piece(&foreign).is_err());
+
+    let out_of_range = PiecePacket {
+        artifact_hash: manifest.artifact_hash.clone(),
+        index: 99,
+        data: b"abc".to_vec(),
+    };
+    assert!(manifest.verify_piece(&out_of_range).is_err());
+}
