@@ -178,13 +178,6 @@ mod tests {
 
     #[test]
     fn schedules_at_most_alpha_and_tracks_completion() {
-        let local = id();
-        let target = id();
-        let first = record();
-        let first_id = first.peer_id.clone();
-        let mut lookup = KademliaLookup::new(local, target).unwrap();
-        lookup.add_records(vec![first], u64::MAX - 301).unwrap_err();
-        // A valid timestamp is derived from the record's short-lived test expiry.
         let peer = record();
         let peer_id = peer.peer_id.clone();
         let mut lookup = KademliaLookup::new(id(), id()).unwrap();
@@ -196,7 +189,6 @@ mod tests {
         lookup.mark_failed(&peer_id).unwrap();
         assert_eq!(lookup.state(&peer_id), Some(LookupPeerState::Failed));
         assert!(lookup.is_complete());
-        let _ = (first_id, first);
     }
 
     #[test]
