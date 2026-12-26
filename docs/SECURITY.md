@@ -15,7 +15,9 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 - Persistent local peer trust database supports allow, block, and terminal revoke states; public keys are bound to BLAKE3 peer IDs, database records are validated on load, and writes use restrictive Unix permissions plus atomic replacement.
 - Unknown peers are not implicitly trusted by the trust-store API; callers must explicitly require `TrustDecision::Allowed`.
 - Noise XX transport primitives use X25519, ChaChaPoly, and BLAKE2s; completed sessions provide authenticated encryption and Noise-managed directional nonces.
-- Noise transport exposes the remote static key for application-level identity binding; it does not itself map that key to the Ed25519 peer trust database.
+- Noise transport exposes the remote static key; the session bridge verifies a signed Ed25519 identity binding against the session transcript and explicit local trust store.
+- NMEP v1 signed envelope prototype binds network ID, sender identity, message ID, sequence, expiry, hop limit and payload hash; DHT has an envelope encode/decode path with replay checks.
+- NMEP replay state and sender sequence state are bounded to 65,536 entries and fail closed at capacity.
 - Network remains disabled by default; remote agent execution remains unavailable.
 
 ## Required before public network exposure
@@ -27,7 +29,7 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 6. Implement OS-level sandboxing before any downloaded agent code can execute. Never run an artifact automatically.
 
 ## Operational warning
-Do not expose a raw TCP/QUIC listener or remote execution endpoint to the public internet yet. Noise session primitives exist, but no socket listener/dialer, handshake timeout, connection admission, or trust-bound identity adapter exists. Keep networking disabled.
+Do not expose the experimental network to unrestricted public use yet. A bounded TCP listener, Noise session bridge and explicit identity trust exist, but live DHT routing, NMEP across all message paths, distributed revocation, QUIC, NAT traversal, streaming storage and external audit are incomplete. Keep networking disabled unless testing in a controlled environment.
 
 
 ## Local identity key files
