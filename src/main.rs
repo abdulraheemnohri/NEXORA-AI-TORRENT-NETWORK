@@ -4,10 +4,12 @@ use nexora::{
     client::ExchangeClient,
     config::Config,
     download::download_resumable,
-    exchange::{ExchangeLimits,ExchangeService},
+    exchange::{ExchangeLimits,ExchangeReply,ExchangeService},
+    auth::AuthenticatedPeer,
     identity,manifest,store,
     noise_identity::NoiseIdentity,
-    session::serve_exchange_session,
+    session::serve_exchange_session_with,
+    wire::{ErrorCode,WireMessage},
     tcp_listener::{SessionHandler,TcpNodeListener},
     transfer::{ResumeState,TransferManifest,DEFAULT_PIECE_SIZE},
     trust::{PeerTrustStore,TrustState},
@@ -183,13 +185,21 @@ fn main()->anyhow::Result<()> {
                     PathBuf::from(&config.storage.directory),ExchangeLimits::default()
                 )?));
                 let handler:Arc<SessionHandler>=Arc::new(move|session|{
-                    match exchange.lock() {
-                        Ok(mut service)=>{
-                            if let Err(error)=serve_exchange_session(session,&signing,&noise_public,&trust,&mut service) {
-                                tracing::debug!("Peer session ended: {error}");
-                            }
+                    let exchange=Arc::clone(&exchange);
+                    let signing=Arc::clone(&signing);
+                    let noise_public=Arc::clone(&noise_public);
+                    let trust=Arc::clone(&trust);
+                    let request_handler=move|peer:&AuthenticatedPeer,request:WireMessage| {
+                        let id=wire_request_id(&request).to_owned();
+                        match exchange.lock() {
+                            Ok(mut service)=>service.handle_trusted(&trust,peer.peer_id(),peer.ed25519_public_key_hex(),request),
+                            Err(_)=>ExchangeReply::Control(WireMessage::Error {
+                                request_id:id,code:ErrorCode::Internal,message:"Exchange service unavailable".into()
+                            }),
                         }
-                        Err(_)=>tracing::error!("Exchange service lock poisoned"),
+                    };
+                    if let Err(error)=serve_exchange_session_with(session,&signing,&noise_public,&trust,request_handler) {
+                        tracing::debug!("Peer session ended: {error}");
                     }
                 });
                 let listener=TcpNodeListener::bind(address,noise_private,config.node.max_connections as usize,
@@ -223,4 +233,13 @@ fn main()->anyhow::Result<()> {
         Command::Version=>println!("NEXORA {}",env!("CARGO_PKG_VERSION")),
     }
     Ok(())
+}
+
+fn wire_request_id(message:&WireMessage)->&str {
+    match message {
+        WireMessage::Ping{request_id}|WireMessage::Pong{request_id}
+        |WireMessage::GetManifest{request_id,..}|WireMessage::Manifest{request_id,..}
+        |WireMessage::GetPiece{request_id,..}|WireMessage::PieceHeader{request_id,..}
+        |WireMessage::Error{request_id,..}=>request_id,
+    }
 }
