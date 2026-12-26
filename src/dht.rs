@@ -1,6 +1,8 @@
 //! Bounded DHT message contract and authenticated peer-record service.
 use crate::{auth::AuthenticatedPeer,discovery::{PeerRecord,RoutingTable}};
 use serde::{Deserialize,Serialize};
+use ed25519_dalek::SigningKey;
+use crate::protocol::{Envelope,ReplayGuard};
 
 pub const DHT_PROTOCOL:&str="/nexora/dht/1.0.0";
 pub const MAX_DHT_FRAME_BYTES:usize=256*1024;
@@ -90,6 +92,30 @@ impl DhtService {
     }
 }
 
+
+/// Encode a DHT message inside a signed NMEP envelope.
+pub fn encode_enveloped(
+    message:&DhtMessage,key:&SigningKey,network_id:&str,message_id:&str,
+    sequence:u64,now:u64,ttl_seconds:u64,hop_limit:u8,
+)->anyhow::Result<Vec<u8>> {
+    let payload=encode(message)?;
+    let envelope=Envelope::sign(key,network_id,message_id,None,sequence,now,ttl_seconds,
+        hop_limit,"dht.message",payload)?;
+    envelope.encode()
+}
+
+/// Verify network scope, signature, expiry and replay state before decoding DHT content.
+pub fn decode_enveloped(
+    bytes:&[u8],expected_network:&str,now:u64,replay:&mut ReplayGuard,
+)->anyhow::Result<(Envelope,DhtMessage)> {
+    let envelope=Envelope::decode(bytes)?;
+    envelope.verify(expected_network,now)?;
+    if envelope.message_type!="dht.message" { anyhow::bail!("Unexpected NMEP message type for DHT"); }
+    replay.accept(&envelope)?;
+    let message=decode(&envelope.payload)?;
+    Ok((envelope,message))
+}
+
 pub fn encode(message:&DhtMessage)->anyhow::Result<Vec<u8>> {
     message.validate()?;
     Ok(serde_json::to_vec(message)?)
@@ -120,6 +146,23 @@ mod tests {
         let message=DhtMessage::Ping{request_id:"ping-1".into()};
         assert_eq!(decode(&encode(&message).unwrap()).unwrap(),message);
     }
+
+    #[test]
+    fn dht_message_requires_valid_signed_nmep_envelope() {
+        use rand::rngs::OsRng;
+        use ed25519_dalek::SigningKey;
+        let key=SigningKey::generate(&mut OsRng);
+        let now=1_800_000_000;
+        let message=DhtMessage::Ping{request_id:"ping-envelope".into()};
+        let bytes=encode_enveloped(&message,&key,"mainnet","dht-msg-1",1,now,120,4).unwrap();
+        let mut replay=ReplayGuard::default();
+        let (envelope,decoded)=decode_enveloped(&bytes,"mainnet",now,&mut replay).unwrap();
+        assert_eq!(envelope.sender_peer_id,blake3::hash(key.verifying_key().as_bytes()).to_hex().to_string());
+        assert_eq!(decoded,message);
+        assert!(decode_enveloped(&bytes,"mainnet",now,&mut replay).is_err());
+        assert!(decode_enveloped(&bytes,"testnet",now,&mut ReplayGuard::default()).is_err());
+    }
+
     #[test]
     fn rejects_invalid_target_and_large_node_list() {
         assert!(encode(&DhtMessage::FindNode{request_id:"f1".into(),target_peer_id:"bad".into()}).is_err());
