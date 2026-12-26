@@ -16,6 +16,13 @@ cargo run -- manifest create ./your-model.gguf --name sample-model --format GGUF
 cargo run -- manifest verify artifact.manifest.json ./your-model.gguf
 cargo run -- node status
 
+# Enable networking in nexora.toml, then create a persistent Noise identity on first node start
+cargo run -- node listen --bind 0.0.0.0:9443
+
+# On the connecting node, explicitly approve the remote Ed25519 public key first
+cargo run -- trust allow <REMOTE_PUBLIC_KEY_HEX>
+cargo run -- node connect 192.0.2.10:9443 --hash <BLAKE3_ARTIFACT_HASH> --output model.gguf
+
 # Local piece-transfer manifest and verification (no network required)
 cargo run -- transfer create ./your-model.gguf --output model.transfer.json
 cargo run -- transfer verify model.transfer.json ./your-model.gguf
@@ -33,14 +40,14 @@ cargo test
 ## Current implementation
 The MVP implements local configuration, Ed25519 identity, signed artifact manifests, BLAKE3 integrity checks, local content-addressed import, a local AI-Torrent transfer core, capability-grant checks, quota accounting, and a deterministic piece scheduler, and a local server-side exchange request handler that serves verified manifests and pieces with per-peer request quotas. The exchange service is connected to bounded Noise XX/TCP sessions through signed Ed25519 identity binding and explicit local trust authorization. The outbound client supports ping, manifest and verified piece retrieval. Resumable failover downloads can use an ordered set of authenticated peers. Signed peer advertisements and an XOR-distance routing table provide a local discovery data layer; a live DHT overlay and peer bootstrap network are still pending. The transfer core builds piece manifests, validates individual pieces, verifies completed artifacts, writes verified pieces to disk, and tracks resumable progress. See [Transfer Protocol](docs/TRANSFER_PROTOCOL.md) and [Runtime Components](docs/RUNTIME_COMPONENTS.md) and [Exchange Service](docs/EXCHANGE_SERVICE.md).
 
-A bounded TCP P2P exchange path is implemented, but a live DHT overlay, automated peer bootstrap, parallel multi-peer scheduling, remote agent execution, sandbox workers, and native OS applications are not implemented yet. The OS matrix is a target, not a support claim.
+A bounded TCP P2P exchange path is implemented, with persistent Noise identity files, explicit peer trust commands, signed session identity binding, inbound node listener, outbound authenticated client, and resumable verified failover downloads. Signed peer advertisements, an XOR routing table and DHT message/service primitives are present, but live DHT routing, automated bootstrap, parallel transfers, remote agent execution, sandbox workers, and native OS applications remain incomplete. The OS matrix is a target, not a support claim.
 
 ## Architecture
 Two protocols share one Rust core:
 - AI-TORRENT distributes models, adapters, datasets, and authorized artifacts.
 - AGENT-TORRENT distributes signed agent descriptors, skills, and task manifests.
 
-No mandatory cloud service is planned. Network features remain disabled until their transport and security controls are implemented.
+No mandatory cloud service is planned. Network features remain disabled by default. Enable them explicitly in nexora.toml only after reviewing the security configuration and approving peer identities.
 
 ## Settings
 Copy `config/nexora.example.toml` to `nexora.toml`. Local UI/download/privacy defaults are in `settings/defaults.toml`. Keep identity keys and local config private.
