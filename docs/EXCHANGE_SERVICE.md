@@ -15,3 +15,12 @@ The service deliberately does not listen on a socket. It is a transport-independ
 ## Local trust enforcement
 
 Use `ExchangeService::handle_trusted` at the authenticated transport boundary. It requires a peer identity whose public key hashes to the supplied peer ID and whose local trust record is explicitly `allowed`. Unknown, blocked, revoked, and mismatched identities are rejected before exchange service work. The transport must still prove that the connection owns that key over an encrypted authenticated channel. The lower-level `handle` method is a policy-bypassing primitive and must not be exposed directly to untrusted network input.
+
+
+## Authenticated network integration
+
+The `session` module is the inbound bridge: it verifies the remote session-bound Ed25519 binding and local trust decision before dispatching exchange requests. The `client` module provides the outbound counterpart. `ExchangeClient::connect` establishes Noise XX, exchanges signed identity bindings in both directions, and refuses peers not explicitly allowed by the local trust store.
+
+The client supports ping, manifest retrieval and piece retrieval. It checks request IDs, artifact hash, piece index, expected length and manifest piece hash. Piece payloads are transferred as offset-prefixed encrypted chunks so pieces larger than one Noise frame remain bounded. The caller must persist verified pieces and resume state using the transfer/store APIs.
+
+A peer must have been explicitly added to the local trust store before either client or server authorization succeeds. There is no automatic trust-on-first-use.
