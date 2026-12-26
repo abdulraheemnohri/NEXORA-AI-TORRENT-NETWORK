@@ -35,8 +35,7 @@ impl WireMessage {
             anyhow::bail!("Invalid request ID");
         }
         match self {
-            Self::GetManifest { artifact_hash, .. } | Self::GetPiece { artifact_hash, .. }
-            | Self::PieceHeader { artifact_hash, .. } => validate_hash(artifact_hash)?,
+            Self::GetManifest { artifact_hash, .. } | Self::GetPiece { artifact_hash, .. } => validate_hash(artifact_hash)?,
             Self::Manifest { manifest_json, .. } => {
                 if manifest_json.is_empty() || manifest_json.len() > MAX_CONTROL_FRAME {
                     anyhow::bail!("Manifest control payload exceeds limit");
