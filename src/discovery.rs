@@ -9,6 +9,7 @@ pub const MAX_PEER_ADDRESSES:usize=8;
 pub const MAX_PEER_RECORDS:usize=1024;
 pub const MAX_RECORD_TTL_SECONDS:u64=24*60*60;
 pub const MAX_BUCKET_SIZE:usize=20;
+pub const MAX_PEERS_PER_PREFIX:usize=2;
 
 #[derive(Debug,Clone,Serialize,Deserialize,PartialEq,Eq)]
 pub struct PeerRecord {
@@ -69,9 +70,18 @@ impl RoutingTable {
         if record.peer_id==self.local_peer_id { anyhow::bail!("Cannot add local node to its own routing table"); }
         if let Some(old)=self.records.get(&record.peer_id) {
             if record.sequence<=old.sequence { anyhow::bail!("Peer record sequence must increase"); }
-        } else if self.records.len()>=self.max_records {
+        } else {
             self.prune_expired()?;
             if self.records.len()>=self.max_records { anyhow::bail!("Routing table capacity reached"); }
+            let candidate_prefixes=address_prefixes(&record);
+            for prefix in candidate_prefixes {
+                let peers_in_prefix=self.records.values()
+                    .filter(|existing|address_prefixes(existing).contains(&prefix))
+                    .count();
+                if peers_in_prefix>=MAX_PEERS_PER_PREFIX {
+                    anyhow::bail!("Routing table subnet-diversity limit reached");
+                }
+            }
         }
         self.records.insert(record.peer_id.clone(),record);
         Ok(())
@@ -101,6 +111,15 @@ impl RoutingTable {
     }
 }
 
+fn address_prefixes(record:&PeerRecord)->std::collections::BTreeSet<String> {
+    record.addresses.iter().filter_map(|value| {
+        let address:SocketAddr=value.parse().ok()?;
+        Some(match address.ip() {
+            std::net::IpAddr::V4(ip)=>format!("v4:{}/24",u32::from(ip)>>8),
+            std::net::IpAddr::V6(ip)=>format!("v6:{}/48",u128::from(ip)>>80),
+        })
+    }).collect()
+}
 fn validate_addresses(addresses:&[String])->anyhow::Result<()> {
     for value in addresses {
         let address:SocketAddr=value.parse()?;
@@ -143,6 +162,21 @@ mod tests {
         table.insert(record.clone()).unwrap();
         assert_eq!(table.len().unwrap(),1);
         assert_eq!(table.closest(&record.peer_id,1).unwrap()[0].peer_id,record.peer_id);
+    }
+
+    #[test]
+    fn routing_table_limits_same_subnet_concentration() {
+        let local=SigningKey::generate(&mut OsRng);
+        let local_id=blake3::hash(local.verifying_key().as_bytes()).to_hex().to_string();
+        let mut table=RoutingTable::new(local_id).unwrap();
+        for port in 4000..4000+MAX_PEERS_PER_PREFIX {
+            let key=SigningKey::generate(&mut OsRng);
+            let addr:SocketAddr=format!("127.0.0.{}:{}",port-3999,port).parse().unwrap();
+            table.insert(PeerRecord::create(&key,vec![addr],1,300).unwrap()).unwrap();
+        }
+        let third=SigningKey::generate(&mut OsRng);
+        let addr:SocketAddr="127.0.0.99:4999".parse().unwrap();
+        assert!(table.insert(PeerRecord::create(&third,vec![addr],1,300).unwrap()).is_err());
     }
 
     #[test]
