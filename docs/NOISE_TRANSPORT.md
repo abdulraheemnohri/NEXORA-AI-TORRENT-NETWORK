@@ -60,3 +60,14 @@ The adapter runs the three-message Noise XX handshake over an already-connected 
 This is a socket adapter, not a complete network node: it does not bind/listen, dial peer addresses, cap total concurrent accepted sockets, discover peers, or connect the exchange service. The caller must implement listener admission and shutdown policy.
 
 **Identity authorization is still mandatory and not implemented by the adapter.** After the handshake, compare `remote_static_key()` against a fresh signed binding to the remote Ed25519 identity, verify the peer ID and signature, and require an explicit `TrustDecision::Allowed` before exposing the session to exchange handlers. Until that adapter exists, do not treat a successful Noise handshake as an approved NEXORA peer.
+
+
+## Signed application identity binding
+
+Module: `src/auth.rs`.
+
+After the Noise XX handshake, each side creates an `IdentityBinding` using its Ed25519 signing key, its own Noise static public key, and the exact 32-byte Noise handshake hash. Send the serialized binding inside the encrypted Noise channel. The receiver calls `verify_and_authorize` with the remote Noise static key learned from the handshake, the local session handshake hash, and its persistent `PeerTrustStore`.
+
+The signature covers a domain-separated protocol identifier, Noise static key, Ed25519 public key, derived peer ID, and session handshake hash. A valid signature from an unknown peer is still rejected: the peer must first be explicitly set to `Allowed` in the local trust store. The returned `AuthenticatedPeer` has private fields and can only be constructed by successful verification and trust authorization.
+
+Both sides must independently exchange and verify bindings. Do not accept peer IDs or public keys from unencrypted handshake payloads, and do not call the low-level exchange handler with unverified values. This module provides the identity/trust gate; it does not yet automatically wire a TCP session to the exchange service.
