@@ -38,3 +38,9 @@ The peer module also provides four-byte big-endian length-prefixed JSON framing.
 ## Transport requirements (not implemented yet)
 
 A future network layer must add encrypted transport, peer dialing/listening, connection and request timeouts, bounded concurrent connections, per-peer request limits, rate limiting, duplicate-request suppression, storage quotas, abuse controls, peer discovery/DHT, and actual manifest/piece exchange. Never deserialize unbounded network payloads directly into memory. Never execute downloaded content automatically.
+
+## AI-Torrent exchange message contract
+
+The `/aitorrent/exchange/1.0.0` control protocol defines versioned JSON messages: `ping`, `pong`, `get_manifest`, `manifest`, `get_piece`, `piece_header`, and bounded `error`. Request IDs are 1–64 ASCII alphanumeric, hyphen, or underscore characters. Artifact and piece hashes must be 64 hexadecimal characters. Manifest control payloads are limited to 1 MiB. Piece headers declare a binary payload length from 1 byte through 4 MiB and carry the expected BLAKE3 hash. Piece bytes are intentionally separate from JSON control messages to avoid JSON byte-array expansion.
+
+The current `wire` module validates and encodes/decodes these control messages. It is a protocol contract, not a socket implementation. Message handlers must still enforce request timeouts, per-peer quotas, manifest validation, piece verification, and authorization before serving stored data.
