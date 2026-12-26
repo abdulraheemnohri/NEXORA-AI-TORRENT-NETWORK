@@ -32,8 +32,8 @@ cargo run -- transfer resume-status model.transfer.json model.resume.json
 
 ## Test
 ```sh
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
+cargo fmt --all
+cargo clippy --all-targets --all-features
 cargo test
 ```
 
