@@ -12,7 +12,7 @@
 - [x] Deterministic piece scheduling and retry state
 - [x] Local exchange handler for manifest and verified piece requests
 - [x] Per-peer fixed-window request quota in local exchange handler
-- [ ] Unit/integration test expansion and fuzzing
+- [ ] Unit/integration test expansion, fuzzing and DHT scale simulation
 - [x] Legacy Ed25519 peer hello and bounded wire framing
 - [x] Noise XX encrypted session primitives
 - [x] Bounded TCP Noise session adapter with I/O deadlines and frame limits
@@ -23,7 +23,11 @@
 - [x] Persistent resumable verified multi-peer download engine
 - [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
 - [x] Bounded DHT message contract and authenticated peer-record service
-- [ ] Live DHT queries, bootstrap discovery and peer reputation
+- [x] NMEP v1 signed envelope prototype with network scoping, expiry, hop budget and bounded replay guard
+- [x] DHT message codec integration with signed NMEP envelopes
+- [ ] Live DHT queries, bootstrap discovery, replication and anti-eclipse routing
+- [ ] QUIC transport, NAT traversal and opaque relay protocol
+- [ ] Distributed key rotation, recovery and network-wide revocation
 - [x] Encrypted TCP manifest and piece exchange, seeding handler, per-peer quotas and resumable failover
 - [ ] Parallel piece scheduling, bandwidth controls and multi-peer health scoring
 - [ ] Model-aware scheduling and runtime adapters
@@ -43,3 +47,4 @@
 - [x] Node listen/connect CLI and resumable download command
 - [x] Stable C ABI and native build scripts
 - [ ] Native desktop/mobile application UIs and packaging
+- [x] NEXORA Network Protocol Suite v0.1 design\n- [x] Trillion-identity decentralized architecture and scale-test plan\n- [ ] NMEP integration across artifact, discovery and agent message paths\n- [ ] Independent protocol and cryptographic security review\n
