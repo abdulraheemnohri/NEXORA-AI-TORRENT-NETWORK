@@ -30,3 +30,4 @@ pub mod dht;
 pub mod agent_protocol;
 pub mod noise_identity;
 pub mod ffi;
+pub mod protocol;
