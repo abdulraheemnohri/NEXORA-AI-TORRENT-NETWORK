@@ -45,7 +45,7 @@ impl Envelope {
             protocol:NMEP_PROTOCOL.into(),network_id:network_id.into(),sender_peer_id,
             sender_public_key_hex,message_id:message_id.into(),correlation_id,sequence,
             issued_unix,expires_unix,hop_limit,message_type:message_type.into(),payload,
-            payload_hash,signature_hex:String::new(),
+            payload_hash,signature_hex:"00".repeat(64),
         };
         envelope.validate_shape()?;
         envelope.signature_hex=hex::encode(key.sign(&envelope.transcript()).to_bytes());
