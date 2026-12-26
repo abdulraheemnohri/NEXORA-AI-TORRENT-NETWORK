@@ -21,7 +21,7 @@
 - [x] Authenticated Noise session-to-exchange service bridge
 - [x] Outbound authenticated exchange client (ping, manifest, verified piece)
 - [x] Persistent resumable verified multi-peer download engine
-- [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
+- [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)\n- [x] Coarse IPv4 /24 and IPv6 /48 peer-prefix diversity cap
 - [x] Bounded DHT message contract and authenticated peer-record service
 - [x] NMEP v1 signed envelope prototype with network scoping, expiry, hop budget and bounded replay guard
 - [x] DHT message codec integration with signed NMEP envelopes
