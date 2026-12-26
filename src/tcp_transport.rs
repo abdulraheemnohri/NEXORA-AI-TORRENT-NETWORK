@@ -44,6 +44,7 @@ impl NoiseTcpSession {
     }
 
     pub fn remote_static_key(&self)->&[u8] { self.crypto.remote_static_key() }
+    pub fn handshake_hash(&self)->&[u8;32] { self.crypto.handshake_hash() }
 
     /// Send exactly one encrypted application frame.
     pub fn send(&mut self, plaintext:&[u8])->anyhow::Result<()> {
