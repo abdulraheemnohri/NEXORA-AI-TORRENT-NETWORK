@@ -44,7 +44,7 @@ NAT traversal uses direct IPv4/IPv6, authenticated hole punching and optional re
 
 ## DHT and routing
 
-Use Kademlia-style XOR distance over 256-bit peer and content identifiers. The `kademlia` module implements a transport-independent lookup state machine: it validates signed peer records, caps the candidate shortlist at 256, schedules at most alpha=3 concurrent queries, tracks in-flight/queried/failed peers, and returns the nearest k=20 candidates. The caller remains responsible for authenticated network requests, deadlines, bootstrap peers and passing responses to the state machine. These are experimental defaults, not proven global-scale settings.
+Use Kademlia-style XOR distance over 256-bit peer and content identifiers. The `kademlia` module implements a transport-independent lookup state machine: it validates signed peer records, caps the candidate shortlist at 256, schedules at most alpha=3 concurrent queries, tracks in-flight/queried/failed peers, and returns the nearest k=20 candidates. The local discovery routing table also caps concentration at two peer identities per IPv4 /24 or IPv6 /48 prefix. This is a coarse Sybil/eclipsing mitigation only; it is not proof of independent ownership or a substitute for stronger diversity scoring. The caller remains responsible for authenticated network requests, deadlines, bootstrap peers and passing responses to the state machine. These are experimental defaults, not proven global-scale settings.
 
 DHT values are hints, not truth. Verify peer signatures, sequence, expiry, address policy and transport identity. Public advertisements must not permit arbitrary loopback, link-local or private-address dialing. Local-network discovery is a separate scope.
 
