@@ -34,6 +34,12 @@ impl DhtMessage {
             }
             Self::Nodes{records,..}=>{
                 if records.len()>MAX_DHT_RECORDS { anyhow::bail!("Too many peer records in DHT response"); }
+                let now=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+                for record in records { record.verify(now)?; }
+            }
+            Self::Announce{record,..}=>{
+                let now=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+                record.verify(now)?;
             }
             Self::Error{reason,..}=>{
                 if reason.len()>256 { anyhow::bail!("DHT error text exceeds limit"); }
