@@ -71,3 +71,14 @@ After the Noise XX handshake, each side creates an `IdentityBinding` using its E
 The signature covers a domain-separated protocol identifier, Noise static key, Ed25519 public key, derived peer ID, and session handshake hash. A valid signature from an unknown peer is still rejected: the peer must first be explicitly set to `Allowed` in the local trust store. The returned `AuthenticatedPeer` has private fields and can only be constructed by successful verification and trust authorization.
 
 Both sides must independently exchange and verify bindings. Do not accept peer IDs or public keys from unencrypted handshake payloads, and do not call the low-level exchange handler with unverified values. This module provides the identity/trust gate; it does not yet automatically wire a TCP session to the exchange service.
+
+
+## TCP listener and connection admission
+
+Module: `src/tcp_listener.rs`.
+
+`TcpNodeListener::bind` creates a non-blocking TCP listener and starts a dedicated accept loop. It caps active accepted sessions at the configured maximum (default recommendation: 64), uses one worker thread per admitted connection, performs the Noise XX responder handshake with configured I/O deadlines, and drops excess connections before starting a handshake. Dropping the listener or calling `shutdown` stops admission and joins the listener and active workers.
+
+The callback receives a Noise-encrypted session, not an authorized NEXORA identity. It must exchange an `IdentityBinding` over the encrypted channel and call `verify_and_authorize` against the session's remote static key, handshake hash and local trust store before dispatching exchange messages. The listener intentionally does not auto-approve peers or invoke the low-level exchange handler.
+
+The callback is responsible for closing idle sessions and must not block forever: orderly shutdown waits for active callbacks. This thread-per-connection implementation is a conservative initial adapter; an async runtime or bounded worker pool can replace it after load testing.
