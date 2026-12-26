@@ -14,7 +14,10 @@
 - [x] Per-peer fixed-window request quota in local exchange handler
 - [ ] Unit/integration test expansion and fuzzing
 - [x] Authenticated peer handshake primitives and bounded wire framing (not encrypted transport)
-- [ ] Encrypted P2P transport and bounded network framing
+- [x] Noise XX encrypted session primitives
+- [x] Bounded TCP Noise session adapter with I/O deadlines and frame limits
+- [x] Session-bound Ed25519 identity binding and explicit trust authorization
+- [ ] TCP listener, connection admission and exchange-service integration
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
