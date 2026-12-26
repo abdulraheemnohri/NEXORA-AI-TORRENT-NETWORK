@@ -22,7 +22,8 @@
 - [x] Outbound authenticated exchange client (ping, manifest, verified piece)
 - [x] Persistent resumable verified multi-peer download engine
 - [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
-- [ ] Live DHT queries, bootstrap protocol and peer liveness
+- [x] Bounded DHT message contract and authenticated peer-record service
+- [ ] Live DHT queries over encrypted sessions, bootstrap protocol and peer liveness
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
