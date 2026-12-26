@@ -73,14 +73,14 @@ impl RoutingTable {
         } else {
             self.prune_expired()?;
             if self.records.len()>=self.max_records { anyhow::bail!("Routing table capacity reached"); }
-            let candidate_prefixes=address_prefixes(&record);
-            for prefix in candidate_prefixes {
-                let peers_in_prefix=self.records.values()
-                    .filter(|existing|address_prefixes(existing).contains(&prefix))
-                    .count();
-                if peers_in_prefix>=MAX_PEERS_PER_PREFIX {
-                    anyhow::bail!("Routing table subnet-diversity limit reached");
-                }
+        }
+        let candidate_prefixes=address_prefixes(&record);
+        for prefix in candidate_prefixes {
+            let peers_in_prefix=self.records.values()
+                .filter(|existing|existing.peer_id!=record.peer_id && address_prefixes(existing).contains(&prefix))
+                .count();
+            if peers_in_prefix>=MAX_PEERS_PER_PREFIX {
+                anyhow::bail!("Routing table subnet-diversity limit reached");
             }
         }
         self.records.insert(record.peer_id.clone(),record);
