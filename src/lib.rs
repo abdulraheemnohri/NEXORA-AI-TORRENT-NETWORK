@@ -18,3 +18,5 @@ pub mod exchange;
 pub mod trust;
 
 pub mod noise_transport;
+
+pub mod tcp_transport;
