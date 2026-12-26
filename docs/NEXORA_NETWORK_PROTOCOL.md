@@ -26,7 +26,7 @@ Fields include protocol version, network ID, sender peer ID and public key, mess
 
 The signature covers a domain-separated, length-prefixed transcript. Validation enforces a 240 KiB payload limit, 256 KiB envelope limit, maximum 300-second TTL, 60-second clock skew, canonical lowercase hex and hop limit <= 32. Forwarders decrement hop_limit. Expired, malformed, wrong-network, tampered or invalidly signed envelopes are rejected.
 
-NMEP provides origin authentication and integrity, not confidentiality. Private content requires encrypted transport. ReplayGuard is an in-memory bounded prototype; persistent replay windows and distributed revocation remain required.
+NMEP provides origin authentication and integrity, not confidentiality. Private content requires encrypted transport. ReplayGuard uses a bounded 64-sequence sliding window per sender, allowing limited out-of-order delivery while rejecting duplicate and stale sequence values. Its message-ID cache and sender-window table are memory-bounded and fail closed at capacity. Replay state is process-local and resets on restart; durable replay protection and distributed revocation remain required. Apply it only after transport identity authorization and envelope signature verification.
 
 ## Identity and trust
 
