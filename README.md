@@ -65,6 +65,6 @@ This project intentionally contains no GitHub Actions workflow files.
 
 - [NEXORA Network Protocol Suite v0.1](docs/NEXORA_NETWORK_PROTOCOL.md)
 - [Trillion-identity decentralized architecture](docs/TRILLION_SCALE_ARCHITECTURE.md)
-- NMEP v1 signed envelope reference implementation: `src/protocol.rs`; DHT envelope codec: `src/dht.rs`.
+- NMEP v1 signed envelope reference implementation: `src/protocol.rs`; authenticated fragmented TCP application channel: `src/nmep_session.rs`; DHT envelope codec: `src/dht.rs`.
 
-These are experimental designs. The trillion-identity target is an architecture goal, not a measured capacity claim. Live global DHT, QUIC, NAT traversal, distributed revocation and external security review remain incomplete.
+These are experimental designs. The trillion-identity target is an architecture goal, not a measured capacity claim. Live global DHT, NMEP integration into discovery and agent protocols, QUIC, NAT traversal, distributed revocation and external security review remain incomplete.
