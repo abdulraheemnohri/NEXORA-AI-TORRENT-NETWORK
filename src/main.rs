@@ -1,5 +1,4 @@
 use clap::{Parser,Subcommand};
-use ed25519_dalek::SigningKey;
 use nexora::{
     client::ExchangeClient,
     config::Config,
