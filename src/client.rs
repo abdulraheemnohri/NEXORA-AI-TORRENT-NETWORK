@@ -2,6 +2,7 @@
 use crate::{
     auth::{AuthenticatedPeer,IdentityBinding},
     noise_transport::NoiseTcpSession,
+    nmep_session::{NmepChannel,DEFAULT_NETWORK_ID},
     session::receive_piece_chunks,
     transfer::{PiecePacket,TransferManifest},
     trust::PeerTrustStore,
@@ -17,7 +18,7 @@ use std::{
 static NEXT_REQUEST_ID:AtomicU64=AtomicU64::new(1);
 
 pub struct ExchangeClient {
-    session:NoiseTcpSession,
+    session:NmepChannel,
     peer:AuthenticatedPeer,
 }
 
@@ -38,14 +39,15 @@ impl ExchangeClient {
         if remote_bytes.len()>16*1024 { anyhow::bail!("Identity binding exceeds limit"); }
         let remote:IdentityBinding=serde_json::from_slice(&remote_bytes)?;
         let peer=remote.verify_and_authorize(session.remote_static_key(),session.handshake_hash(),trust)?;
-        Ok(Self{session,peer})
+        let channel=NmepChannel::new(session,local_signing_key.clone(),&peer,DEFAULT_NETWORK_ID)?;
+        Ok(Self{session:channel,peer})
     }
 
     pub fn peer(&self)->&AuthenticatedPeer { &self.peer }
 
     pub fn ping(&mut self)->anyhow::Result<()> {
         let id=next_request_id();
-        self.session.send(&encode_control(&WireMessage::Ping{request_id:id.clone()})?)?;
+        self.session.send_control(&encode_control(&WireMessage::Ping{request_id:id.clone()})?)?;
         match self.receive_control()? {
             WireMessage::Pong{request_id} if request_id==id=>Ok(()),
             other=>anyhow::bail!("Unexpected ping response: {other:?}"),
@@ -54,7 +56,7 @@ impl ExchangeClient {
 
     pub fn get_manifest(&mut self,artifact_hash:&str)->anyhow::Result<TransferManifest> {
         let id=next_request_id();
-        self.session.send(&encode_control(&WireMessage::GetManifest{
+        self.session.send_control(&encode_control(&WireMessage::GetManifest{
             request_id:id.clone(),artifact_hash:artifact_hash.into()
         })?)?;
         match self.receive_control()? {
@@ -75,7 +77,7 @@ impl ExchangeClient {
         manifest.validate()?;
         let expected_length=manifest.expected_piece_len(index)?;
         let id=next_request_id();
-        self.session.send(&encode_control(&WireMessage::GetPiece{
+        self.session.send_control(&encode_control(&WireMessage::GetPiece{
             request_id:id.clone(),artifact_hash:manifest.artifact_hash.clone(),index
         })?)?;
         let header=self.receive_control()?;
@@ -100,7 +102,7 @@ impl ExchangeClient {
     }
 
     fn receive_control(&mut self)->anyhow::Result<WireMessage> {
-        let frame=self.session.receive()?;
+        let frame=self.session.receive_control()?;
         decode_control(&frame)
     }
 }
