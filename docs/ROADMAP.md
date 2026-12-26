@@ -27,7 +27,9 @@
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
-- [ ] Agent discovery, signed skills, task leases
+- [x] Signed agent descriptors and task manifests
+- [x] Bounded task leases and local duplicate-lease prevention
+- [ ] Agent discovery, task negotiation and sandbox workers
 - [ ] Sandboxed workers and capability broker
 - [ ] Windows/Linux/macOS service integrations
 - [ ] Android app and foreground service
