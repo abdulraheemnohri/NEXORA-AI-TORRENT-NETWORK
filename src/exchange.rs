@@ -1,6 +1,6 @@
 //! Local AI-Torrent exchange service. A future encrypted transport adapter may call this.
 use crate::{transfer::{PiecePacket, TransferManifest, DEFAULT_PIECE_SIZE}, wire::{ErrorCode, WireMessage}};
-use std::{collections::HashMap, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 pub const MAX_TRACKED_PEERS: usize = 4096;
 pub const DEFAULT_MAX_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
@@ -23,7 +23,7 @@ impl Default for ExchangeLimits {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExchangeReply { Control(WireMessage), Piece { header: WireMessage, packet: PiecePacket } }
 #[derive(Debug)]
-struct Window { started: Instant, count: u32 }
+struct Window { started: Instant, count: u32, seen_request_ids: HashSet<String> }
 
 pub struct ExchangeService {
     store_root: PathBuf,
@@ -43,8 +43,10 @@ impl ExchangeService {
         if message.validate().is_err() || !valid_peer_id(peer_id) {
             return error(request_id, ErrorCode::InvalidRequest, "Invalid request or peer identity");
         }
-        if !self.allow(peer_id) {
-            return error(request_id, ErrorCode::RateLimited, "Request rate limit or peer table capacity exceeded");
+        match self.allow(peer_id, &request_id) {
+            Ok(()) => {},
+            Err(true) => return error(request_id, ErrorCode::InvalidRequest, "Duplicate request ID rejected"),
+            Err(false) => return error(request_id, ErrorCode::RateLimited, "Request rate limit or peer table capacity exceeded"),
         }
         match message {
             WireMessage::Ping { request_id } => ExchangeReply::Control(WireMessage::Pong { request_id }),
@@ -71,14 +73,26 @@ impl ExchangeService {
         }
     }
 
-    fn allow(&mut self, peer: &str) -> bool {
+    /// Reject request-ID replay within the active per-peer window.
+    /// The caller MUST supply a peer ID authenticated by the transport.
+    /// Err(true) means replay; Err(false) means quota/table capacity exceeded.
+    fn allow(&mut self, peer: &str, request_id: &str) -> Result<(), bool> {
         let now=Instant::now();
         self.requests.retain(|_, entry| now.duration_since(entry.started) < self.limits.window);
-        if !self.requests.contains_key(peer) && self.requests.len() >= MAX_TRACKED_PEERS { return false; }
-        let entry=self.requests.entry(peer.to_owned()).or_insert(Window { started: now, count: 0 });
-        if now.duration_since(entry.started) >= self.limits.window { entry.started=now; entry.count=0; }
-        if entry.count >= self.limits.max_requests_per_window { return false; }
-        entry.count+=1; true
+        if !self.requests.contains_key(peer) && self.requests.len() >= MAX_TRACKED_PEERS { return Err(false); }
+        let entry=self.requests.entry(peer.to_owned()).or_insert(Window {
+            started: now, count: 0, seen_request_ids: HashSet::new()
+        });
+        if now.duration_since(entry.started) >= self.limits.window {
+            entry.started=now;
+            entry.count=0;
+            entry.seen_request_ids.clear();
+        }
+        if entry.seen_request_ids.contains(request_id) { return Err(true); }
+        if entry.count >= self.limits.max_requests_per_window { return Err(false); }
+        entry.seen_request_ids.insert(request_id.to_owned());
+        entry.count+=1;
+        Ok(())
     }
 
     fn read_artifact(&self, hash: &str) -> anyhow::Result<Vec<u8>> {
@@ -159,6 +173,11 @@ mod tests {
         s.limits.max_requests_per_window=1;
         assert!(matches!(s.handle(&PEER,WireMessage::Ping{request_id:"1".into()}),ExchangeReply::Control(WireMessage::Pong{..})));
         assert!(matches!(s.handle(&PEER,WireMessage::Ping{request_id:"2".into()}),ExchangeReply::Control(WireMessage::Error{code:ErrorCode::RateLimited,..})));
+    }
+    #[test] fn rejects_replayed_request_ids_within_window() {
+        let (_dir,mut s,_) = service();
+        assert!(matches!(s.handle(&PEER,WireMessage::Ping{request_id:"same-id".into()}),ExchangeReply::Control(WireMessage::Pong{..})));
+        assert!(matches!(s.handle(&PEER,WireMessage::Ping{request_id:"same-id".into()}),ExchangeReply::Control(WireMessage::Error{code:ErrorCode::InvalidRequest,..})));
     }
     #[test] fn rejects_malformed_peer_ids() {
         let (_dir,mut s,_) = service();
