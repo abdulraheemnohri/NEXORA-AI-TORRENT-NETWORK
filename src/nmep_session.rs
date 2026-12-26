@@ -102,7 +102,9 @@ fn append_fragment(output:&mut Vec<u8>,envelope:&Envelope,index:usize,count:usiz
     if actual_index!=index {anyhow::bail!("NMEP fragment order is invalid");}
     let expected_len=if index+1<count {FRAGMENT_DATA_BYTES} else {total-index*FRAGMENT_DATA_BYTES};
     let data=&envelope.payload[FRAGMENT_HEADER_BYTES..];
-    if data.len()!=expected_len||output.len().checked_add(data.len()).is_none_or(|n|n>total) {
+    let new_len=output.len().checked_add(data.len())
+        .ok_or_else(||anyhow::anyhow!("NMEP reassembly length overflow"))?;
+    if data.len()!=expected_len||new_len>total {
         anyhow::bail!("NMEP fragment length is invalid");
     }
     output.extend_from_slice(data);
