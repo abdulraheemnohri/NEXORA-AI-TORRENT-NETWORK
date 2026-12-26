@@ -13,7 +13,7 @@
 - [x] Local exchange handler for manifest and verified piece requests
 - [x] Per-peer fixed-window request quota in local exchange handler
 - [ ] Unit/integration test expansion and fuzzing
-- [x] Authenticated peer handshake primitives and bounded wire framing (not encrypted transport)
+- [x] Legacy Ed25519 peer hello and bounded wire framing
 - [x] Noise XX encrypted session primitives
 - [x] Bounded TCP Noise session adapter with I/O deadlines and frame limits
 - [x] Session-bound Ed25519 identity binding and explicit trust authorization
@@ -24,14 +24,15 @@
 - [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
 - [x] Bounded DHT message contract and authenticated peer-record service
 - [ ] Live DHT queries over encrypted sessions, bootstrap protocol and peer liveness
-- [ ] DHT, peer discovery and peer reputation
-- [ ] Network piece exchange, resume, seeding, quotas and rate limits
+- [ ] Live DHT queries, bootstrap discovery and peer reputation
+- [x] Encrypted TCP manifest and piece exchange, seeding handler, per-peer quotas and resumable failover\n- [ ] Parallel piece scheduling, bandwidth controls and multi-peer health scoring
 - [ ] Model-aware scheduling and runtime adapters
 - [x] Signed agent descriptors and task manifests
 - [x] Bounded task leases and local duplicate-lease prevention
 - [ ] Agent discovery, task negotiation and sandbox workers
 - [ ] Sandboxed workers and capability broker
-- [ ] Windows/Linux/macOS service integrations
-- [ ] Android app and foreground service
-- [ ] iOS app with platform background limits
-- [ ] BSD and embedded Linux profiles
+- [x] Initial Linux systemd, macOS launchd, BSD rc.d and Windows console service templates\n- [ ] Native Windows Service, service supervision hardening and package signing
+- [x] Android Rust shared-library cross-build script and C ABI\n- [ ] Android Kotlin/Compose app, JNI and foreground service
+- [x] iOS Rust static-library cross-build script and C ABI\n- [ ] iOS SwiftUI app and permitted background transfer integration
+- [x] BSD and embedded Linux service templates\n- [ ] Verified BSD/embedded target builds and device testing
+- [x] Persistent Noise identity storage and explicit peer trust CLI\n- [x] Node listen/connect CLI and resumable download command\n- [x] Stable C ABI and native build scripts\n- [ ] Native desktop/mobile application UIs and packaging\n
