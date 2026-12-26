@@ -7,8 +7,12 @@
 - [x] TOML config and validation
 - [x] Transfer manifest, piece hashing, piece verification and resume-state core
 - [x] Transfer protocol specification
+- [x] Local capability grant checks with expiry
+- [x] Checked storage and active-transfer quota accounting
+- [x] Deterministic piece scheduling and retry state
 - [ ] Unit/integration test expansion and fuzzing
-- [ ] Authenticated P2P transport and bounded wire framing
+- [x] Authenticated peer handshake primitives and bounded wire framing (not encrypted transport)
+- [ ] Encrypted P2P transport and bounded network framing
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
