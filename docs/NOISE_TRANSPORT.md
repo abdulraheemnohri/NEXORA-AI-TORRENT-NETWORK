@@ -49,3 +49,14 @@ A plain signature over only the static key is insufficient against cross-session
 ## Scope
 
 This module provides cryptographic session primitives only. It does not open sockets, discover peers, persist keys, enforce the trust database by itself, or enable network access. Network remains disabled by default until the authenticated transport adapter and integration tests exist.
+
+
+## TCP adapter
+
+Module: `src/tcp_transport.rs`
+
+The adapter runs the three-message Noise XX handshake over an already-connected `TcpStream`, then exposes length-prefixed encrypted frames through `NoiseTcpSession::send` and `receive`. Both read and write deadlines are configured, Nagle buffering is disabled, and frame lengths are checked before allocation. The default I/O timeout is 10 seconds; callers choose the actual timeout for `connect` or `accept`.
+
+This is a socket adapter, not a complete network node: it does not bind/listen, dial peer addresses, cap total concurrent accepted sockets, discover peers, or connect the exchange service. The caller must implement listener admission and shutdown policy.
+
+**Identity authorization is still mandatory and not implemented by the adapter.** After the handshake, compare `remote_static_key()` against a fresh signed binding to the remote Ed25519 identity, verify the peer ID and signature, and require an explicit `TrustDecision::Allowed` before exposing the session to exchange handlers. Until that adapter exists, do not treat a successful Noise handshake as an approved NEXORA peer.
