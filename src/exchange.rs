@@ -136,7 +136,7 @@ fn error(request_id:String, code:ErrorCode, message:&str)->ExchangeReply {
 mod tests {
     use super::*;
     use std::{fs, time::Duration};
-    const PEER: &str = "a".repeat(64);
+    const PEER: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     fn service() -> (tempfile::TempDir, ExchangeService, String) {
         let dir=tempfile::tempdir().unwrap();
         let bytes=(0..100u8).collect::<Vec<_>>();
