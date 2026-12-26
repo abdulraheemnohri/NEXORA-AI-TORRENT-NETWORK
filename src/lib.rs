@@ -27,3 +27,4 @@ pub mod client;
 pub mod discovery;
 pub mod download;
 pub mod dht;
+pub mod agent_protocol;
