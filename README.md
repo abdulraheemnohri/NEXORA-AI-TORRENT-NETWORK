@@ -15,6 +15,12 @@ cargo run -- store add ./your-model.gguf
 cargo run -- manifest create ./your-model.gguf --name sample-model --format GGUF
 cargo run -- manifest verify artifact.manifest.json ./your-model.gguf
 cargo run -- node status
+
+# Local piece-transfer manifest and verification (no network required)
+cargo run -- transfer create ./your-model.gguf --output model.transfer.json
+cargo run -- transfer verify model.transfer.json ./your-model.gguf
+cargo run -- transfer resume-init model.transfer.json --output model.resume.json
+cargo run -- transfer resume-status model.transfer.json model.resume.json
 ```
 
 ## Test
