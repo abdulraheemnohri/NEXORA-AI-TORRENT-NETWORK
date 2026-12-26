@@ -1,7 +1,6 @@
 use ed25519_dalek::SigningKey;
 use nexora::{
     exchange::{ExchangeLimits,ExchangeService},
-    identity,
     noise_transport::generate_static_keypair,
     session::serve_exchange_session,
     tcp_transport::NoiseTcpSession,
