@@ -5,9 +5,12 @@
 - [x] Signed artifact manifest and verification
 - [x] Local content-addressed import
 - [x] TOML config and validation
-- [ ] Unit/integration test expansion
-- [ ] P2P transport, DHT, peer discovery
-- [ ] Piece exchange, resume, seeding, quotas
+- [x] Transfer manifest, piece hashing, piece verification and resume-state core
+- [x] Transfer protocol specification
+- [ ] Unit/integration test expansion and fuzzing
+- [ ] Authenticated P2P transport and bounded wire framing
+- [ ] DHT, peer discovery and peer reputation
+- [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
 - [ ] Agent discovery, signed skills, task leases
 - [ ] Sandboxed workers and capability broker
