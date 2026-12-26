@@ -24,3 +24,10 @@ The `session` module is the inbound bridge: it verifies the remote session-bound
 The client supports ping, manifest retrieval and piece retrieval. It checks request IDs, artifact hash, piece index, expected length and manifest piece hash. Piece payloads are transferred as offset-prefixed encrypted chunks so pieces larger than one Noise frame remain bounded. The caller must persist verified pieces and resume state using the transfer/store APIs.
 
 A peer must have been explicitly added to the local trust store before either client or server authorization succeeds. There is no automatic trust-on-first-use.
+
+
+## Resumable multi-peer download
+
+The `download` module accepts a validated transfer manifest and an ordered list of already authenticated `ExchangeClient` connections. It requests missing pieces, retries another peer after a failed request, verifies every piece before writing, persists resume state after each successful piece, and re-verifies marked pieces from disk after restart. Final verification streams the complete artifact through BLAKE3 and independently checks each piece hash.
+
+The initial scheduler is sequential and failover-oriented, not parallel. It intentionally does not trust the resume bitmap without checking the corresponding bytes on disk.
