@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${ANDROID_NDK_HOME:?`Set ANDROID_NDK_HOME to your Android NDK directory`}"
+: "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to your Android NDK directory}"
 targets=(aarch64-linux-android armv7-linux-androideabi x86_64-linux-android)
 for target in "${targets[@]}"; do
   rustup target add "$target"
