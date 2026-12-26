@@ -15,15 +15,27 @@ pub const MAX_PIECE_CHUNK_BYTES:usize=crate::noise_transport::MAX_NOISE_PLAINTEX
 /// Exchange signed identity bindings in both directions, authorize the remote peer,
 /// then serve requests until the peer closes or the connection fails.
 pub fn serve_exchange_session(
-    mut session:NoiseTcpSession,
+    session:NoiseTcpSession,
     local_signing_key:&SigningKey,
     local_noise_public:&[u8],
     trust:&PeerTrustStore,
     exchange:&mut ExchangeService,
 )->anyhow::Result<AuthenticatedPeer> {
-    let local_binding=IdentityBinding::create(
-        local_signing_key,local_noise_public,session.handshake_hash()
-    )?;
+    serve_exchange_session_with(session,local_signing_key,local_noise_public,trust,
+        |peer,request| exchange.handle_trusted(trust,peer.peer_id(),peer.ed25519_public_key_hex(),request))
+}
+
+/// Variant that invokes the request handler once per message. This lets callers lock shared
+/// exchange state only while handling a request, never while waiting on a network socket.
+pub fn serve_exchange_session_with<F>(
+    mut session:NoiseTcpSession,
+    local_signing_key:&SigningKey,
+    local_noise_public:&[u8],
+    trust:&PeerTrustStore,
+    mut handle:F,
+)->anyhow::Result<AuthenticatedPeer>
+where F:FnMut(&AuthenticatedPeer,WireMessage)->ExchangeReply {
+    let local_binding=IdentityBinding::create(local_signing_key,local_noise_public,session.handshake_hash())?;
     let local_bytes=serde_json::to_vec(&local_binding)?;
     session.send(&local_bytes)?;
     let remote_bytes=session.receive()?;
@@ -34,10 +46,7 @@ pub fn serve_exchange_session(
     )?;
 
     loop {
-        let frame=match session.receive() {
-            Ok(bytes)=>bytes,
-            Err(error)=>return Err(error),
-        };
+        let frame=session.receive()?;
         let request=match decode_control(&frame) {
             Ok(message)=>message,
             Err(error)=> {
@@ -45,9 +54,7 @@ pub fn serve_exchange_session(
                 return Err(error);
             }
         };
-        let reply=exchange.handle_trusted(
-            trust,peer.peer_id(),peer.ed25519_public_key_hex(),request
-        );
+        let reply=handle(&peer,request);
         match reply {
             ExchangeReply::Control(message)=>session.send(&encode_control(&message)?)?,
             ExchangeReply::Piece{header,packet}=>{
