@@ -115,8 +115,8 @@ impl ExchangeService {
 
     fn read_artifact(&self, hash: &str) -> anyhow::Result<Vec<u8>> {
         let path=artifact_path(&self.store_root, hash)?;
-        let metadata=fs::metadata(&path)?;
-        if !metadata.is_file() || metadata.len() > self.limits.max_artifact_bytes {
+        let metadata=fs::symlink_metadata(&path)?;
+        if !metadata.file_type().is_file() || metadata.len() > self.limits.max_artifact_bytes {
             anyhow::bail!("Artifact is not a regular file or exceeds configured limit");
         }
         let bytes=fs::read(path)?;
