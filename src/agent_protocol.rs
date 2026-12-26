@@ -89,7 +89,7 @@ impl TaskLease {
     }
     fn validate_bounds(&self)->anyhow::Result<()> {
         if self.protocol!=crate::AGENT_TORRENT_PROTOCOL { anyhow::bail!("Unsupported task lease protocol"); }
-        if self.task_id.is_empty()||self.task_id.len()>128||self.lease_id.is_empty()||self.lease_id.len()>128 { anyhow::bail!("Invalid task or lease identifier"); }
+        if !valid_identifier(&self.task_id)||!valid_identifier(&self.lease_id) { anyhow::bail!("Invalid task or lease identifier"); }
         if !valid_hash(&self.task_manifest_hash)||!valid_peer_id(&self.assignee_peer_id) { anyhow::bail!("Invalid task hash or assignee identity"); }
         if self.expires_unix<=self.issued_unix||self.expires_unix-self.issued_unix>MAX_LEASE_SECONDS { anyhow::bail!("Task lease duration is invalid"); }
         Ok(())
@@ -126,6 +126,7 @@ fn validate_descriptor(d:&AgentDescriptor)->anyhow::Result<()> {
     Ok(())
 }
 fn validate_task(m:&TaskManifest)->anyhow::Result<()> {
+    if !valid_identifier(&m.task_id)||!valid_identifier(&m.task_type) { anyhow::bail!("Invalid task identifiers"); }
     if m.description.len()>MAX_TASK_DESCRIPTION||m.required_capabilities.len()>MAX_TASK_CAPABILITIES { anyhow::bail!("Task manifest exceeds metadata limits"); }
     if m.required_capabilities.iter().any(|c|c.is_empty()||c.len()>128) { anyhow::bail!("Invalid required capability"); }
     if m.network_access&&!m.approval_required { anyhow::bail!("Network access requires explicit approval"); }
@@ -141,6 +142,7 @@ fn canonical<T:Serialize>(value:&T,domain:&str)->anyhow::Result<Vec<u8>> {
 fn valid_hash(v:&str)->bool { v.len()==64&&v.bytes().all(|b|b.is_ascii_hexdigit()&&!b.is_ascii_uppercase()) }
 fn valid_peer_id(v:&str)->bool { valid_hash(v) }
 fn valid_public_key(v:&str)->bool { v.len()==64&&v.bytes().all(|b|b.is_ascii_hexdigit()&&!b.is_ascii_uppercase()) }
+fn valid_identifier(v:&str)->bool { !v.is_empty()&&v.len()<=128&&v.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,45|95|46)) }
 
 #[cfg(test)]
 mod tests {
