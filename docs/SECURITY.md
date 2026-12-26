@@ -9,13 +9,14 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 - Signed artifact manifests and BLAKE3 artifact/piece integrity checks.
 - Exchange requests require a canonical 64-character lowercase hexadecimal peer ID.
 - Per-peer request rate limits with expired-entry cleanup and a hard 4,096-peer tracking-table ceiling.
+- Per-peer request-ID replay rejection within the active rate-limit window; replay entries are bounded by the per-peer request quota and cleared on window expiry.
 - Exchange refuses artifacts larger than its configured memory ceiling (512 MiB default) until streaming store I/O is implemented.
 - Piece offset arithmetic uses checked operations and address-space conversion.
 - Network remains disabled by default; remote agent execution remains unavailable.
 
 ## Required before public network exposure
 1. Put peer authentication inside an encrypted, forward-secret Noise or TLS 1.3 channel. The current handshake is not encryption.
-2. Add authenticated transport identity binding, replay protection, connection and handshake timeouts, and inbound connection limits.
+2. Bind the transport-authenticated peer identity to the exchange handler; the current peer-ID string parameter is not authentication. Add connection and handshake timeouts and inbound connection limits. Request-ID replay checks currently cover only the local service window, not transport-level packet replay.
 3. Replace whole-file reads with streaming piece I/O; configure independent disk, bandwidth, and per-peer quotas.
 4. Add signed key rotation/revocation, trust policy, and publisher allow/deny controls.
 5. Add fuzzing for every wire decoder, malformed manifest tests, dependency auditing, and independent security review.
