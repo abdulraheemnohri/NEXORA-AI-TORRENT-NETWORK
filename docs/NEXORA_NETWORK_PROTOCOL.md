@@ -11,7 +11,7 @@ NNPS defines decentralized protocols for exchanging content-addressed artifacts,
 | Secure transport | Noise XX over TCP | Encrypted channel | Implemented |
 | Future transport | QUIC v1 + TLS 1.3 | Multiplexing, flow control, migration | Planned |
 | Identity | NEXORA identity binding v1 | Bind transport key to Ed25519 identity and local trust | Implemented |
-| Message envelope | NMEP /nexora/nmep/1.0.0 | Signed messages, network scope, replay metadata, hop budget | Initial Rust module |
+| Message envelope | NMEP /nexora/nmep/1.0.0 | Signed messages, network scope, replay metadata, hop budget | Integrated into TCP artifact exchange |
 | Discovery | /nexora/discovery/1.0.0 | Signed expiring peer advertisements | Local layer |
 | DHT | /nexora/dht/1.0.0 | Find-node and peer-record exchange | Contract only; live overlay pending |
 | Artifact exchange | /aitorrent/exchange/1.0.0 | Manifest and verified pieces | TCP session implementation |
@@ -26,7 +26,7 @@ Fields include protocol version, network ID, sender peer ID and public key, mess
 
 The signature covers a domain-separated, length-prefixed transcript. Validation enforces a 240 KiB payload limit, 256 KiB envelope limit, maximum 300-second TTL, 60-second clock skew, canonical lowercase hex and hop limit <= 32. Forwarders decrement hop_limit. Expired, malformed, wrong-network, tampered or invalidly signed envelopes are rejected.
 
-NMEP provides origin authentication and integrity, not confidentiality. Private content requires encrypted transport. ReplayGuard uses a bounded 64-sequence sliding window per sender, allowing limited out-of-order delivery while rejecting duplicate and stale sequence values. Its message-ID cache and sender-window table are memory-bounded and fail closed at capacity. Replay state is process-local and resets on restart; durable replay protection and distributed revocation remain required. Apply it only after transport identity authorization and envelope signature verification.
+The authenticated TCP artifact-exchange path now wraps control messages and piece chunks in NMEP. Large application messages are split into 12 KiB payload fragments, each independently signed and sequenced; fragments share a correlation ID and are reassembled under a 1 MiB application-message ceiling. The JSON byte-array encoding is intentionally kept below the Noise frame limit by this fragment size. The current exchange profile uses the fixed network ID `nexora-mainnet`; configurable multi-network negotiation is not implemented. NMEP provides origin authentication and integrity, not confidentiality. Private content requires encrypted transport. ReplayGuard uses a bounded 64-sequence sliding window per sender, allowing limited out-of-order delivery while rejecting duplicate and stale sequence values. Its message-ID cache and sender-window table are memory-bounded and fail closed at capacity. Replay state is process-local and resets on restart; durable replay protection and distributed revocation remain required. Apply it only after transport identity authorization and envelope signature verification.
 
 ## Identity and trust
 
@@ -86,4 +86,4 @@ Protocol changes require a public specification, reference implementation, test 
 
 ## Status warning
 
-NMEP v1 is a prototype, not a production cryptographic certification. The DHT has message and local service contracts, not a live global overlay. QUIC, MLS, HPKE, key rotation, distributed revocation, NAT traversal, canonical binary codec and external audit remain future work.
+NMEP v1 is a prototype, not a production cryptographic certification. TCP artifact exchange now uses NMEP after the Noise identity binding and local trust check. The DHT has message and local service contracts, not a live global overlay. QUIC, MLS, HPKE, key rotation, distributed revocation, NAT traversal, canonical binary codec and external audit remain future work.
