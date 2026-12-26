@@ -17,11 +17,11 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 - Noise XX transport primitives use X25519, ChaChaPoly, and BLAKE2s; completed sessions provide authenticated encryption and Noise-managed directional nonces.
 - Noise transport exposes the remote static key; the session bridge verifies a signed Ed25519 identity binding against the session transcript and explicit local trust store.
 - NMEP v1 signed envelope prototype binds network ID, sender identity, message ID, sequence, expiry, hop limit and payload hash; DHT has an envelope encode/decode path with replay checks.
-- NMEP replay state and sender sequence state are bounded to 65,536 entries and fail closed at capacity.
+- NMEP replay protection uses a 64-sequence sliding window per sender, accepts bounded out-of-order delivery, rejects duplicate/stale sequence values, and bounds both message-ID and sender state to 65,536 entries with fail-closed capacity behavior. Replay state is volatile and resets on process restart.
 - Network remains disabled by default; remote agent execution remains unavailable.
 
 ## Required before public network exposure
-1. Integrate the Noise XX primitives with real TCP/QUIC sockets, deadlines, bounded connection admission, and a signed binding between the remote Noise static key and its approved Ed25519 peer identity. Do not treat the transport static key as an approved peer until that binding is verified.
+1. Ensure every NMEP replay guard is scoped to authenticated sessions or authorized peer identities; never accept arbitrary self-asserted envelope keys as trusted peers. Persist replay state or define a restart-safe session epoch before relying on replay checks across process restarts.
 2. Bind the transport-authenticated peer identity to the exchange handler; the current peer-ID string parameter is not authentication. Add connection and handshake timeouts and inbound connection limits. Request-ID replay checks currently cover only the local service window, not transport-level packet replay.
 3. Replace whole-file reads with streaming piece I/O; configure independent disk, bandwidth, and per-peer quotas.
 4. Add signed key rotation and network-wide revocation distribution; current revocation is local to one node and key changes require explicit re-enrollment.
