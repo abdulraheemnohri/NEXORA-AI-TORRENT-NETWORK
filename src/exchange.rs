@@ -1,5 +1,5 @@
 //! Local AI-Torrent exchange service. A future encrypted transport adapter may call this.
-use crate::{transfer::{PiecePacket, TransferManifest, DEFAULT_PIECE_SIZE}, wire::{ErrorCode, WireMessage}};
+use crate::{transfer::{PiecePacket, TransferManifest, DEFAULT_PIECE_SIZE}, wire::{ErrorCode, WireMessage}, trust::{PeerTrustStore, TrustDecision}};
 use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 pub const MAX_TRACKED_PEERS: usize = 4096;
@@ -36,6 +36,24 @@ impl ExchangeService {
         if limits.piece_size == 0 || limits.piece_size > crate::transfer::MAX_PIECE_SIZE { anyhow::bail!("Invalid exchange piece size"); }
         if limits.max_artifact_bytes == 0 { anyhow::bail!("max_artifact_bytes must be positive"); }
         Ok(Self { store_root: store_root.into(), limits, requests: HashMap::new() })
+    }
+
+
+    /// Enforce the persistent local trust policy before serving a request.
+    /// The transport MUST independently authenticate this public key on an encrypted channel;
+    /// this method verifies its peer-ID binding and local allow decision, not channel ownership.
+    pub fn handle_trusted(&mut self, trust: &PeerTrustStore, peer_id: &str, public_key_hex: &str, message: WireMessage) -> ExchangeReply {
+        let request_id=request_id(&message).to_owned();
+        if !valid_peer_id(peer_id) {
+            return error(request_id, ErrorCode::InvalidRequest, "Invalid peer identity");
+        }
+        match trust.decision(peer_id, public_key_hex) {
+            Ok(TrustDecision::Allowed) => self.handle(peer_id,message),
+            Ok(TrustDecision::Blocked) => error(request_id, ErrorCode::InvalidRequest, "Peer is blocked by local trust policy"),
+            Ok(TrustDecision::Revoked) => error(request_id, ErrorCode::InvalidRequest, "Peer key is revoked by local trust policy"),
+            Ok(TrustDecision::Unknown) => error(request_id, ErrorCode::InvalidRequest, "Peer is not trusted; explicit approval required"),
+            Err(_) => error(request_id, ErrorCode::InvalidRequest, "Peer identity verification failed"),
+        }
     }
 
     pub fn handle(&mut self, peer_id: &str, message: WireMessage) -> ExchangeReply {
@@ -189,6 +207,25 @@ mod tests {
         assert!(matches!(s.handle(&PEER,WireMessage::GetManifest{request_id:"x".into(),artifact_hash:hash}),ExchangeReply::Control(WireMessage::Error{code:ErrorCode::NotFound,..})));
         let _=dir;
     }
+
+    #[test] fn trusted_handler_denies_unknown_and_revoked_peers() {
+        use ed25519_dalek::SigningKey;
+        use rand::rngs::OsRng;
+        let (_dir,mut service,_)=service();
+        let key=SigningKey::generate(&mut OsRng);
+        let public_key=hex::encode(key.verifying_key().as_bytes());
+        let peer_id=blake3::hash(key.verifying_key().as_bytes()).to_hex().to_string();
+        let trust_dir=tempfile::tempdir().unwrap();
+        let trust_path=trust_dir.path().join("trust.json");
+        let mut trust=PeerTrustStore::open(&trust_path).unwrap();
+        let ping=|| WireMessage::Ping{request_id:"trust-check".into()};
+        assert!(matches!(service.handle_trusted(&trust,&peer_id,&public_key,ping()),ExchangeReply::Control(WireMessage::Error{..})));
+        trust.set(&public_key,crate::trust::TrustState::Allowed,None).unwrap();
+        assert!(matches!(service.handle_trusted(&trust,&peer_id,&public_key,ping()),ExchangeReply::Control(WireMessage::Pong{..})));
+        trust.revoke(&public_key,None).unwrap();
+        assert!(matches!(service.handle_trusted(&trust,&peer_id,&public_key,WireMessage::Ping{request_id:"after-revoke".into()}),ExchangeReply::Control(WireMessage::Error{..})));
+    }
+
     #[test] fn rejects_noncanonical_uppercase_hash() {
         assert!(artifact_path(Path::new("."), &"A".repeat(64)).is_err());
     }
