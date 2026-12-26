@@ -20,3 +20,4 @@ pub mod trust;
 pub mod noise_transport;
 
 pub mod tcp_transport;
+pub mod auth;
