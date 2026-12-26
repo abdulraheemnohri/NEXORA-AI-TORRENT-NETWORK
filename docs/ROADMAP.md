@@ -10,6 +10,8 @@
 - [x] Local capability grant checks with expiry
 - [x] Checked storage and active-transfer quota accounting
 - [x] Deterministic piece scheduling and retry state
+- [x] Local exchange handler for manifest and verified piece requests
+- [x] Per-peer fixed-window request quota in local exchange handler
 - [ ] Unit/integration test expansion and fuzzing
 - [x] Authenticated peer handshake primitives and bounded wire framing (not encrypted transport)
 - [ ] Encrypted P2P transport and bounded network framing
