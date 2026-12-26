@@ -235,9 +235,9 @@ mod tests {
         guard.accept(&seq9).unwrap();
         assert!(guard.accept(&seq8).is_err());
         assert!(guard.accept(&make(10,"different-id-same-seq")).is_err());
-        assert!(guard.accept(&make(1,"too-old")).is_err());
         guard.accept(&make(75,"m75")).unwrap();
         assert!(guard.accept(&make(10,"outside-window")).is_err());
+        assert!(guard.accept(&make(1,"too-old")).is_err());
     }
 
     #[test]
