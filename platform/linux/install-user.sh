@@ -14,5 +14,7 @@ if [ ! -f /etc/nexora/nexora.toml ]; then
   chown root:nexora /etc/nexora/nexora.toml
   echo "Review /etc/nexora/nexora.toml and explicitly set network.enabled=true before starting."
 fi
+chown root:nexora /etc/nexora/nexora.toml
+chmod 0640 /etc/nexora/nexora.toml
 install -m 0644 platform/linux/nexora.service /etc/systemd/system/nexora.service
 echo "Installed service unit. Enable manually after configuration review: systemctl enable --now nexora"
