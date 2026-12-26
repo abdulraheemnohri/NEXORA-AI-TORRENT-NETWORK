@@ -1,6 +1,6 @@
 # AI Torrent Transfer Core v1
 
-This document specifies the local transfer-core data contract. It does **not** claim that peer networking is implemented.
+This document specifies the local transfer-core data contract and the first authenticated peer wire primitives. A complete peer-to-peer network is **not** implemented yet.
 
 ## Manifest
 
@@ -27,6 +27,14 @@ The complete assembled artifact must be checked again against its exact size and
 
 Resume state is bound to the artifact hash, piece count, and protocol version. A state file for another artifact must be rejected. Mark a piece complete only after its bytes have passed piece verification and have been durably written.
 
+## Peer identity handshake primitives
+
+The `/nexora/peer/1.0.0` hello carries the Ed25519 public key, BLAKE3-derived peer ID, a 32-byte challenge nonce, and a signature over a domain-separated transcript. The verifier checks protocol, key length, peer-ID binding, exact expected nonce, and signature. The nonce must be generated freshly by the verifier for each handshake and must never be reused.
+
+The peer module also provides four-byte big-endian length-prefixed JSON framing. Frames must be non-empty and no larger than 1 MiB; the reader checks the length before allocating the payload buffer.
+
+**Transport security requirement:** these primitives do not encrypt traffic or prevent an active network observer. Run them only inside an authenticated encrypted channel (such as a correctly configured Noise or TLS session). Do not expose a raw TCP listener using this handshake alone.
+
 ## Transport requirements (not implemented yet)
 
-A future network layer must add authenticated peer identity, encrypted transport, bounded message framing, connection and request timeouts, per-peer concurrency limits, rate limiting, duplicate-request suppression, storage quotas, and abuse controls. Never deserialize unbounded network payloads directly into memory. Never execute downloaded content automatically.
+A future network layer must add encrypted transport, peer dialing/listening, connection and request timeouts, bounded concurrent connections, per-peer request limits, rate limiting, duplicate-request suppression, storage quotas, abuse controls, peer discovery/DHT, and actual manifest/piece exchange. Never deserialize unbounded network payloads directly into memory. Never execute downloaded content automatically.
