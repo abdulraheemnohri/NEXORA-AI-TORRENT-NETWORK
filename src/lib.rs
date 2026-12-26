@@ -28,3 +28,4 @@ pub mod discovery;
 pub mod download;
 pub mod dht;
 pub mod agent_protocol;
+pub mod noise_identity;
