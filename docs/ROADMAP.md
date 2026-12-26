@@ -17,7 +17,8 @@
 - [x] Noise XX encrypted session primitives
 - [x] Bounded TCP Noise session adapter with I/O deadlines and frame limits
 - [x] Session-bound Ed25519 identity binding and explicit trust authorization
-- [ ] TCP listener, connection admission and exchange-service integration
+- [x] TCP listener and bounded connection admission
+- [ ] Authenticated session-to-exchange service integration
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
