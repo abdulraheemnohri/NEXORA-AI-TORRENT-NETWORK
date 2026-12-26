@@ -14,10 +14,12 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 - Piece offset arithmetic uses checked operations and address-space conversion.
 - Persistent local peer trust database supports allow, block, and terminal revoke states; public keys are bound to BLAKE3 peer IDs, database records are validated on load, and writes use restrictive Unix permissions plus atomic replacement.
 - Unknown peers are not implicitly trusted by the trust-store API; callers must explicitly require `TrustDecision::Allowed`.
+- Noise XX transport primitives use X25519, ChaChaPoly, and BLAKE2s; completed sessions provide authenticated encryption and Noise-managed directional nonces.
+- Noise transport exposes the remote static key for application-level identity binding; it does not itself map that key to the Ed25519 peer trust database.
 - Network remains disabled by default; remote agent execution remains unavailable.
 
 ## Required before public network exposure
-1. Put peer authentication inside an encrypted, forward-secret Noise or TLS 1.3 channel. The current handshake is not encryption.
+1. Integrate the Noise XX primitives with real TCP/QUIC sockets, deadlines, bounded connection admission, and a signed binding between the remote Noise static key and its approved Ed25519 peer identity. Do not treat the transport static key as an approved peer until that binding is verified.
 2. Bind the transport-authenticated peer identity to the exchange handler; the current peer-ID string parameter is not authentication. Add connection and handshake timeouts and inbound connection limits. Request-ID replay checks currently cover only the local service window, not transport-level packet replay.
 3. Replace whole-file reads with streaming piece I/O; configure independent disk, bandwidth, and per-peer quotas.
 4. Add signed key rotation and network-wide revocation distribution; current revocation is local to one node and key changes require explicit re-enrollment.
@@ -25,4 +27,4 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 6. Implement OS-level sandboxing before any downloaded agent code can execute. Never run an artifact automatically.
 
 ## Operational warning
-Do not expose a raw TCP/QUIC listener or remote execution endpoint to the public internet yet. The exchange service is transport-independent and does not itself create encrypted network connections. Keep networking disabled until the encrypted transport and its tests are implemented.
+Do not expose a raw TCP/QUIC listener or remote execution endpoint to the public internet yet. Noise session primitives exist, but no socket listener/dialer, handshake timeout, connection admission, or trust-bound identity adapter exists. Keep networking disabled.
