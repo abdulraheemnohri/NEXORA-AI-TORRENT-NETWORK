@@ -3,6 +3,7 @@ use crate::{
     auth::{AuthenticatedPeer,IdentityBinding},
     exchange::{ExchangeReply,ExchangeService},
     tcp_transport::NoiseTcpSession,
+    nmep_session::{NmepChannel,DEFAULT_NETWORK_ID},
     transfer::PiecePacket,
     trust::PeerTrustStore,
     wire::{decode_control,encode_control,WireMessage},
@@ -45,34 +46,35 @@ where F:FnMut(&AuthenticatedPeer,WireMessage)->ExchangeReply {
         session.remote_static_key(),session.handshake_hash(),trust
     )?;
 
+    let mut channel=NmepChannel::new(session,local_signing_key.clone(),&peer,DEFAULT_NETWORK_ID)?;
     loop {
-        let frame=session.receive()?;
+        let frame=channel.receive_control()?;
         let request=match decode_control(&frame) {
             Ok(message)=>message,
             Err(error)=> {
-                let _=session.shutdown();
+                let _=channel.shutdown();
                 return Err(error);
             }
         };
         let reply=handle(&peer,request);
         match reply {
-            ExchangeReply::Control(message)=>session.send(&encode_control(&message)?)?,
+            ExchangeReply::Control(message)=>channel.send_control(&encode_control(&message)?)?,
             ExchangeReply::Piece{header,packet}=>{
-                session.send(&encode_control(&header)?)?;
-                send_piece_chunks(&mut session,&packet)?;
+                channel.send_control(&encode_control(&header)?)?;
+                send_piece_chunks(&mut channel,&packet)?;
             }
         }
     }
 }
 
-fn send_piece_chunks(session:&mut NoiseTcpSession,packet:&PiecePacket)->anyhow::Result<()> {
+fn send_piece_chunks(channel:&mut NmepChannel,packet:&PiecePacket)->anyhow::Result<()> {
     for (index,chunk) in packet.data.chunks(MAX_PIECE_CHUNK_BYTES).enumerate() {
         let offset=(index as u64).checked_mul(MAX_PIECE_CHUNK_BYTES as u64)
             .ok_or_else(||anyhow::anyhow!("Piece chunk offset overflow"))?;
         let mut frame=Vec::with_capacity(PIECE_CHUNK_PREFIX_BYTES+chunk.len());
         frame.extend_from_slice(&offset.to_be_bytes());
         frame.extend_from_slice(chunk);
-        session.send(&frame)?;
+        channel.send_piece_chunk(&frame)?;
     }
     Ok(())
 }
@@ -80,7 +82,7 @@ fn send_piece_chunks(session:&mut NoiseTcpSession,packet:&PiecePacket)->anyhow::
 /// Receive exactly the number of chunks implied by a validated piece header.
 /// The caller must first validate the header against its transfer manifest.
 pub fn receive_piece_chunks(
-    session:&mut NoiseTcpSession,
+    channel:&mut NmepChannel,
     expected_length:usize,
 )->anyhow::Result<Vec<u8>> {
     if expected_length==0 || expected_length>crate::transfer::MAX_PIECE_SIZE as usize {
@@ -89,7 +91,7 @@ pub fn receive_piece_chunks(
     let mut output=Vec::with_capacity(expected_length);
     let mut expected_offset=0usize;
     while expected_offset<expected_length {
-        let frame=session.receive()?;
+        let frame=channel.receive_piece_chunk()?;
         if frame.len()<=PIECE_CHUNK_PREFIX_BYTES { anyhow::bail!("Piece chunk is empty"); }
         let offset=u64::from_be_bytes(frame[..8].try_into()?);
         if offset!=expected_offset as u64 { anyhow::bail!("Piece chunk offset is not contiguous"); }
