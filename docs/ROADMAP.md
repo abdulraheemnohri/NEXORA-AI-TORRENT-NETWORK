@@ -20,7 +20,9 @@
 - [x] TCP listener and bounded connection admission
 - [x] Authenticated Noise session-to-exchange service bridge
 - [x] Outbound authenticated exchange client (ping, manifest, verified piece)
-- [ ] Persistent resumable multi-peer download scheduler and peer discovery
+- [x] Persistent resumable verified multi-peer download engine
+- [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
+- [ ] Live DHT queries, bootstrap protocol and peer liveness
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
