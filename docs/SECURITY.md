@@ -16,12 +16,12 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 - Unknown peers are not implicitly trusted by the trust-store API; callers must explicitly require `TrustDecision::Allowed`.
 - Noise XX transport primitives use X25519, ChaChaPoly, and BLAKE2s; completed sessions provide authenticated encryption and Noise-managed directional nonces.
 - Noise transport exposes the remote static key; the session bridge verifies a signed Ed25519 identity binding against the session transcript and explicit local trust store.
-- NMEP v1 signed envelope prototype binds network ID, sender identity, message ID, sequence, expiry, hop limit and payload hash; DHT has an envelope encode/decode path with replay checks.
+- NMEP v1 signed envelopes bind network ID, sender identity, message ID, correlation ID, sequence, expiry, hop limit and payload hash. DHT has an envelope codec; authenticated TCP artifact exchange wraps control messages and piece chunks in NMEP after identity binding and trust authorization. Large messages use bounded 12 KiB signed fragments with correlation checks and a 1 MiB reassembly ceiling.
 - NMEP replay protection uses a 64-sequence sliding window per sender, accepts bounded out-of-order delivery, rejects duplicate/stale sequence values, and bounds both message-ID and sender state to 65,536 entries with fail-closed capacity behavior. Replay state is volatile and resets on process restart.
 - Network remains disabled by default; remote agent execution remains unavailable.
 
 ## Required before public network exposure
-1. Ensure every NMEP replay guard is scoped to authenticated sessions or authorized peer identities; never accept arbitrary self-asserted envelope keys as trusted peers. Persist replay state or define a restart-safe session epoch before relying on replay checks across process restarts.
+1. Persist replay state or define a restart-safe session epoch before relying on replay checks across process restarts. The current NMEP channel scopes replay state to one authenticated TCP session; session restart creates a fresh channel.
 2. Bind the transport-authenticated peer identity to the exchange handler; the current peer-ID string parameter is not authentication. Add connection and handshake timeouts and inbound connection limits. Request-ID replay checks currently cover only the local service window, not transport-level packet replay.
 3. Replace whole-file reads with streaming piece I/O; configure independent disk, bandwidth, and per-peer quotas.
 4. Add signed key rotation and network-wide revocation distribution; current revocation is local to one node and key changes require explicit re-enrollment.
@@ -29,7 +29,7 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 6. Implement OS-level sandboxing before any downloaded agent code can execute. Never run an artifact automatically.
 
 ## Operational warning
-Do not expose the experimental network to unrestricted public use yet. A bounded TCP listener, Noise session bridge and explicit identity trust exist, but live DHT routing, NMEP across all message paths, distributed revocation, QUIC, NAT traversal, streaming storage and external audit are incomplete. Keep networking disabled unless testing in a controlled environment.
+Do not expose the experimental network to unrestricted public use yet. A bounded TCP listener, Noise session bridge and explicit identity trust exist, but live DHT routing, NMEP integration for DHT, discovery and agent-task paths, distributed revocation, QUIC, NAT traversal, streaming storage and external audit are incomplete. Keep networking disabled unless testing in a controlled environment.
 
 
 ## Local identity key files
