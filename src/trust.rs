@@ -91,7 +91,7 @@ impl PeerTrustStore {
     fn save(&self)->anyhow::Result<()> {
         let bytes=serde_json::to_vec_pretty(&self.db)?;
         if bytes.len() as u64>MAX_DATABASE_BYTES { anyhow::bail!("Trust database exceeds size limit"); }
-        if let Some(parent)=self.path.parent() { fs::create_dir_all(parent)?; }
+        if let Some(parent)=self.path.parent().filter(|p| !p.as_os_str().is_empty()) { fs::create_dir_all(parent)?; }
         let name=self.path.file_name().ok_or_else(||anyhow::anyhow!("Trust database path has no filename"))?.to_string_lossy();
         let temp=self.path.with_file_name(format!(".{name}.{}.tmp",hex::encode(rand::random::<[u8;16]>())));
         let mut options=OpenOptions::new();
@@ -104,14 +104,33 @@ impl PeerTrustStore {
         let result=(||->anyhow::Result<()> {
             file.write_all(&bytes)?;
             file.sync_all()?;
-            fs::rename(&temp,&self.path)?;
-            if let Some(parent)=self.path.parent() {
+            replace_file(&temp,&self.path)?;
+            if let Some(parent)=self.path.parent().filter(|p| !p.as_os_str().is_empty()) {
                 if let Ok(dir)=OpenOptions::new().read(true).open(parent) { let _=dir.sync_all(); }
             }
             Ok(())
         })();
         if result.is_err() { let _=fs::remove_file(&temp); }
         result
+    }
+}
+
+
+#[cfg(not(windows))]
+fn replace_file(temp:&Path,destination:&Path)->anyhow::Result<()> {
+    fs::rename(temp,destination)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn replace_file(temp:&Path,destination:&Path)->anyhow::Result<()> {
+    if !destination.exists() { fs::rename(temp,destination)?; return Ok(()); }
+    let name=destination.file_name().ok_or_else(||anyhow::anyhow!("Missing destination filename"))?.to_string_lossy();
+    let backup=destination.with_file_name(format!(".{name}.{}.bak",hex::encode(rand::random::<[u8;16]>())));
+    fs::rename(destination,&backup)?;
+    match fs::rename(temp,destination) {
+        Ok(()) => { let _=fs::remove_file(backup); Ok(()) },
+        Err(error) => { let _=fs::rename(&backup,destination); Err(error.into()) }
     }
 }
 
