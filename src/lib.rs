@@ -27,6 +27,7 @@ pub mod client;
 pub mod discovery;
 pub mod download;
 pub mod dht;
+pub mod kademlia;
 pub mod agent_protocol;
 pub mod noise_identity;
 pub mod ffi;
