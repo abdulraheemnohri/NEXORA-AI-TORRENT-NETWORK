@@ -19,7 +19,8 @@
 - [x] Session-bound Ed25519 identity binding and explicit trust authorization
 - [x] TCP listener and bounded connection admission
 - [x] Authenticated Noise session-to-exchange service bridge
-- [ ] Outbound exchange client and resumable multi-peer download scheduler
+- [x] Outbound authenticated exchange client (ping, manifest, verified piece)
+- [ ] Persistent resumable multi-peer download scheduler and peer discovery
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
