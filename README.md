@@ -17,8 +17,17 @@ cargo run -- manifest verify artifact.manifest.json ./your-model.gguf
 cargo run -- node status
 ```
 
+## Test
+```sh
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+```
+
 ## Current implementation
-The current MVP implements local configuration, Ed25519 identity, signed artifact manifests, BLAKE3 integrity checks, and local content-addressed import. P2P networking, remote agent execution, sandbox workers, and native OS applications are not implemented yet. The OS matrix is a target, not a support claim.
+The MVP implements local configuration, Ed25519 identity, signed artifact manifests, BLAKE3 integrity checks, local content-addressed import, and a local AI-Torrent transfer core. The transfer core builds piece manifests, validates individual pieces, verifies completed artifacts, writes verified pieces to disk, and tracks resumable progress. See [Transfer Protocol](docs/TRANSFER_PROTOCOL.md).
+
+P2P networking, DHT/peer discovery, network piece exchange, remote agent execution, sandbox workers, and native OS applications are not implemented yet. The OS matrix is a target, not a support claim.
 
 ## Architecture
 Two protocols share one Rust core:
