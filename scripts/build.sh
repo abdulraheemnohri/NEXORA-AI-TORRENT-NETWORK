@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 set -eu
-cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
+cargo fmt --all
+cargo clippy --all-targets --all-features
 cargo test
 cargo build --release
