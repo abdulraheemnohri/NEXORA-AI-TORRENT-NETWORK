@@ -26,3 +26,4 @@ pub mod session;
 pub mod client;
 pub mod discovery;
 pub mod download;
+pub mod dht;
