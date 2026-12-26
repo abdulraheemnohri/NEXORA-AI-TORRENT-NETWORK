@@ -13,7 +13,7 @@ pub extern "C" fn nexora_version_string()->*const c_char {
 }
 
 /// Validate UTF-8 TOML configuration bytes. Returns 0 when valid, negative on failure.
-/// The input pointer must reference len readable bytes for the duration of this call.
+/// # Safety\n/// data must reference len readable bytes for the duration of this call.
 #[no_mangle]
 pub unsafe extern "C" fn nexora_validate_config_toml(data:*const u8,len:usize)->i32 {
     if data.is_null()||len==0||len>1024*1024 { return -1; }
@@ -25,7 +25,7 @@ pub unsafe extern "C" fn nexora_validate_config_toml(data:*const u8,len:usize)->
 }
 
 /// Calculate a BLAKE3 digest into a caller-provided 32-byte output buffer.
-/// Returns 0 on success, -1 for invalid pointers or lengths.
+/// Returns 0 on success, -1 for invalid pointers or lengths.\n/// # Safety\n/// data must reference len readable bytes and out must reference out_len writable bytes.
 #[no_mangle]
 pub unsafe extern "C" fn nexora_blake3(data:*const u8,len:usize,out:*mut u8,out_len:usize)->i32 {
     if data.is_null()||out.is_null()||out_len<32 { return -1; }
