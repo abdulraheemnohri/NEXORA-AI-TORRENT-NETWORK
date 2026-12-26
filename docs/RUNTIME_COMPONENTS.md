@@ -13,3 +13,10 @@ This document describes implemented local primitives, not a claim that a complet
 
 ## Security boundary
 No remote task is executed by these modules. Do not connect untrusted peers or expose execution endpoints until encrypted transport, peer authorization, sandbox isolation, resource limits and audit logging are implemented and independently reviewed.
+
+
+## Agent-Torrent signed metadata and leases
+
+`agent_protocol` signs agent descriptors and task manifests with Ed25519 domain separation. Descriptor signatures bind the publisher key, agent metadata, capability list and package hash. Task manifest signatures bind the task requirements and approval policy. Task leases bind a signed task-manifest hash to one assignee peer ID and a bounded expiry.
+
+The local lease book rejects duplicate active leases and leases assigned to another peer. These are authorization and scheduling primitives only. They do not download, install or execute agent code. A future worker must verify the package, require explicit user approval for sensitive capabilities, and run in an OS-enforced sandbox before execution.
