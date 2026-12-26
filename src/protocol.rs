@@ -130,13 +130,46 @@ impl Envelope {
     }
 }
 
+/// A 64-message sliding replay window. Bit zero represents the highest sequence
+/// observed; older in-window sequences occupy progressively higher bits.
+#[derive(Debug,Clone,Copy,Default)]
+struct SequenceWindow {
+    highest:u64,
+    bitmap:u64,
+    initialized:bool,
+}
+impl SequenceWindow {
+    fn accept(&mut self,sequence:u64)->anyhow::Result<()> {
+        if !self.initialized {
+            self.highest=sequence;
+            self.bitmap=1;
+            self.initialized=true;
+            return Ok(());
+        }
+        if sequence>self.highest {
+            let shift=sequence-self.highest;
+            self.bitmap=if shift>=64 {1} else {(self.bitmap<<shift)|1};
+            self.highest=sequence;
+            return Ok(());
+        }
+        let distance=self.highest-sequence;
+        if distance>=64 { anyhow::bail!("Envelope sequence is outside replay window"); }
+        let mask=1u64<<distance;
+        if self.bitmap&mask!=0 { anyhow::bail!("Envelope sequence replay"); }
+        self.bitmap|=mask;
+        Ok(())
+    }
+}
+
 #[derive(Default)]
 pub struct ReplayGuard {
     seen:HashSet<(String,String)>,
     order:Vec<(String,String)>,
-    highest_sequence:HashMap<String,u64>,
+    windows:HashMap<String,SequenceWindow>,
 }
 impl ReplayGuard {
+    /// Accepts authenticated, signature-verified envelopes. Callers must authorize
+    /// the peer at the transport/session layer before sharing a guard across sessions.
     pub fn accept(&mut self,envelope:&Envelope)->anyhow::Result<()> {
         let key=(envelope.sender_peer_id.clone(),envelope.message_id.clone());
         if self.seen.contains(&key) { anyhow::bail!("Duplicate envelope message ID"); }
@@ -145,13 +178,11 @@ impl ReplayGuard {
             for old in self.order.drain(..remove) {self.seen.remove(&old);}
         }
         if self.seen.len()>=MAX_REPLAY_ENTRIES { anyhow::bail!("Replay guard capacity reached"); }
-        if !self.highest_sequence.contains_key(&envelope.sender_peer_id) && self.highest_sequence.len()>=MAX_REPLAY_ENTRIES {
+        if !self.windows.contains_key(&envelope.sender_peer_id) && self.windows.len()>=MAX_REPLAY_ENTRIES {
             anyhow::bail!("Replay guard peer capacity reached");
         }
-        if let Some(last)=self.highest_sequence.get(&envelope.sender_peer_id) {
-            if envelope.sequence<=*last { anyhow::bail!("Envelope sequence replay or regression"); }
-        }
-        self.highest_sequence.insert(envelope.sender_peer_id.clone(),envelope.sequence);
+        let window=self.windows.entry(envelope.sender_peer_id.clone()).or_default();
+        window.accept(envelope.sequence)?;
         self.seen.insert(key.clone());
         self.order.push(key);
         Ok(())
@@ -185,6 +216,28 @@ mod tests {
         let mut guard=ReplayGuard::default();
         guard.accept(&decoded).unwrap();
         assert!(guard.accept(&decoded).is_err());
+    }
+
+ 
+    #[test]
+    fn replay_window_allows_bounded_reordering_and_rejects_replays() {
+        let key=SigningKey::generate(&mut OsRng);
+        let now=1_800_000_000;
+        let make=|sequence,message_id:&str| Envelope::sign(
+            &key,"mainnet",message_id,None,sequence,now,120,8,"dht.message",vec![]
+        ).unwrap();
+        let mut guard=ReplayGuard::default();
+        let seq10=make(10,"m10");
+        let seq8=make(8,"m8");
+        let seq9=make(9,"m9");
+        guard.accept(&seq10).unwrap();
+        guard.accept(&seq8).unwrap();
+        guard.accept(&seq9).unwrap();
+        assert!(guard.accept(&seq8).is_err());
+        assert!(guard.accept(&make(10,"different-id-same-seq")).is_err());
+        assert!(guard.accept(&make(1,"too-old")).is_err());
+        guard.accept(&make(75,"m75")).unwrap();
+        assert!(guard.accept(&make(10,"outside-window")).is_err());
     }
 
     #[test]
