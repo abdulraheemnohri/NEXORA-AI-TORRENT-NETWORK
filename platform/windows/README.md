@@ -1,5 +1,15 @@
-# Windows 10/11 adapter
+# Windows integration
 
-Target architectures: x86_64-pc-windows-msvc and aarch64-pc-windows-msvc.
+Build the CLI and native library with:
 
-Planned: Windows Service host, named-pipe control endpoint with ACLs, DPAPI/CNG key protection, firewall integration with user consent, signed installer. Current Rust CLI/core is portable but the service wrapper is not implemented. Build with the stable MSVC Rust toolchain.
+```powershell
+./scripts/build.ps1
+```
+
+Run a node in a console with:
+
+```powershell
+./platform/windows/run-node.ps1 -Config .\nexora.toml -Bind 127.0.0.1:9443
+```
+
+Not yet included: Windows Service Control Manager host, named-pipe management API, DPAPI/CNG key-store integration, GUI, MSIX installer or code signing. Protect the identity directory with a restrictive Windows ACL.
