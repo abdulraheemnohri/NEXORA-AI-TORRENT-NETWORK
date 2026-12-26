@@ -95,7 +95,7 @@ impl TaskLease {
         Ok(())
     }
     fn transcript(&self)->Vec<u8> {
-        format!("{TASK_LEASE_DOMAIN}\0{}\0{}\0{}\0{}\0{}\0{}",self.protocol,self.task_id,self.task_manifest_hash,self.assignee_peer_id,self.lease_id,self.issued_unix.to_string()+"\0"+&self.expires_unix.to_string()).into_bytes()
+        format!("{TASK_LEASE_DOMAIN}\0{}\0{}\0{}\0{}\0{}\0{}",self.protocol,self.task_id,self.task_manifest_hash,self.assignee_peer_id,self.lease_id,self.issued_unix,self.expires_unix).into_bytes()
     }
 }
 
