@@ -53,7 +53,7 @@ No mandatory cloud service is planned. Network features remain disabled by defau
 Copy `config/nexora.example.toml` to `nexora.toml`. Local UI/download/privacy defaults are in `settings/defaults.toml`. Keep identity keys and local config private.
 
 ## Platform strategy
-Rust core with native adapters: Windows service, Linux daemon, macOS launchd helper, Android foreground service, iOS app constrained by Apple background APIs, plus BSD and embedded Linux profiles. See `docs/PLATFORM_SUPPORT.md`.
+Rust core with initial platform build/service templates for Windows, Linux, macOS, Android, iOS, BSD and embedded Linux. Native desktop/mobile UIs, platform lifecycle integration and signed packaging remain incomplete. See `docs/PLATFORM_SUPPORT.md`.
 
 ## Safety
 Downloaded content is never executed automatically. Remote tasks require sandboxing and explicit permissions. Distribute only artifacts you are authorized to share.
