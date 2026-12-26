@@ -67,6 +67,10 @@ impl PeerTrustStore {
 
     pub fn set(&mut self, public_key_hex:&str, state:TrustState, note:Option<String>)->anyhow::Result<()> {
         let peer_id=peer_id_from_public_key(public_key_hex)?;
+        if self.db.records.get(&peer_id).is_some_and(|record|record.state==TrustState::Revoked)
+            && state!=TrustState::Revoked {
+            anyhow::bail!("Revoked peer identities cannot be re-enabled");
+        }
         if let Some(ref n)=note { if n.len()>256 { anyhow::bail!("Trust note exceeds 256 bytes"); } }
         if !self.db.records.contains_key(&peer_id) && self.db.records.len()>=MAX_TRUST_RECORDS {
             anyhow::bail!("Trust database record limit reached");
@@ -178,6 +182,15 @@ mod tests {
         let k=key(); let pk=hex::encode(k.verifying_key().as_bytes());
         let store=PeerTrustStore::open(dir.path().join("trust.json")).unwrap();
         assert!(store.decision(&"0".repeat(64),&pk).is_err());
+    }
+    #[test] fn revocation_cannot_be_reversed_by_set() {
+        let dir=tempfile::tempdir().unwrap();
+        let key=key();
+        let public=hex::encode(key.verifying_key().as_bytes());
+        let mut store=PeerTrustStore::open(dir.path().join("trust.json")).unwrap();
+        store.revoke(&public,None).unwrap();
+        assert!(store.set(&public,TrustState::Allowed,None).is_err());
+        assert_eq!(store.decision(&peer_id_from_public_key(&public).unwrap(),&public).unwrap(),TrustDecision::Revoked);
     }
     #[test] fn rejects_corrupted_database() {
         let dir=tempfile::tempdir().unwrap(); let path=dir.path().join("trust.json");
