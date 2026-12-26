@@ -26,7 +26,7 @@
 - [x] NMEP v1 signed envelope prototype with network scoping, expiry, hop budget and bounded replay guard
 - [x] DHT message codec integration with signed NMEP envelopes
 - [x] Bounded per-sender NMEP sliding replay window with out-of-order delivery support
-- [ ] Live DHT queries, bootstrap discovery, replication and anti-eclipse routing
+- [x] Bounded iterative Kademlia lookup state machine (alpha=3, k=20, signed records, 256-candidate cap)\n- [ ] Live DHT queries, bootstrap discovery, replication and anti-eclipse routing
 - [ ] QUIC transport, NAT traversal and opaque relay protocol
 - [ ] Distributed key rotation, recovery and network-wide revocation
 - [x] Encrypted TCP manifest and piece exchange, seeding handler, per-peer quotas and resumable failover
