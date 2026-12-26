@@ -29,10 +29,10 @@ pub unsafe extern "C" fn nexora_validate_config_toml(data:*const u8,len:usize)->
 /// Returns 0 on success, -1 for invalid pointers or lengths.
 ///
 /// # Safety
-/// data must reference len readable bytes and out must reference out_len writable bytes.
+/// data must reference len readable bytes; out must reference out_len writable bytes.\n/// The input and output regions must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn nexora_blake3(data:*const u8,len:usize,out:*mut u8,out_len:usize)->i32 {
-    if data.is_null()||out.is_null()||out_len<32 { return -1; }
+    if data.is_null()||out.is_null()||out_len<32||len>isize::MAX as usize { return -1; }
     let input=unsafe { slice::from_raw_parts(data,len) };
     let digest=blake3::hash(input);
     let target=unsafe { slice::from_raw_parts_mut(out,32) };
