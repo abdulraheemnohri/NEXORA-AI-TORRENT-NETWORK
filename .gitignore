@@ -1,0 +1,13 @@
+target/
+dist/
+.env
+.env.*
+identity/
+data/
+*.key
+*.pem
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

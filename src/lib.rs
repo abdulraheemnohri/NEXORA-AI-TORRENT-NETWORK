@@ -1,0 +1,7 @@
+pub mod agent;
+pub mod config;
+pub mod identity;
+pub mod manifest;
+pub mod store;
+pub const AI_TORRENT_PROTOCOL:&str="/aitorrent/manifest/1.0.0";
+pub const AGENT_TORRENT_PROTOCOL:&str="/agenttorrent/task/1.0.0";
