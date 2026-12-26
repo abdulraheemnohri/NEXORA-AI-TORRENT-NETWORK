@@ -31,7 +31,7 @@ cargo test
 ```
 
 ## Current implementation
-The MVP implements local configuration, Ed25519 identity, signed artifact manifests, BLAKE3 integrity checks, local content-addressed import, a local AI-Torrent transfer core, capability-grant checks, quota accounting, and a deterministic piece scheduler. These are local primitives; they do not imply a working P2P transport. The transfer core builds piece manifests, validates individual pieces, verifies completed artifacts, writes verified pieces to disk, and tracks resumable progress. See [Transfer Protocol](docs/TRANSFER_PROTOCOL.md) and [Runtime Components](docs/RUNTIME_COMPONENTS.md).
+The MVP implements local configuration, Ed25519 identity, signed artifact manifests, BLAKE3 integrity checks, local content-addressed import, a local AI-Torrent transfer core, capability-grant checks, quota accounting, and a deterministic piece scheduler, and a local server-side exchange request handler that serves verified manifests and pieces with per-peer request quotas. The handler is not yet connected to a network transport. These are local primitives; they do not imply a working P2P transport. The transfer core builds piece manifests, validates individual pieces, verifies completed artifacts, writes verified pieces to disk, and tracks resumable progress. See [Transfer Protocol](docs/TRANSFER_PROTOCOL.md) and [Runtime Components](docs/RUNTIME_COMPONENTS.md) and [Exchange Service](docs/EXCHANGE_SERVICE.md).
 
 P2P networking, DHT/peer discovery, network piece exchange, remote agent execution, sandbox workers, and native OS applications are not implemented yet. The OS matrix is a target, not a support claim.
 
