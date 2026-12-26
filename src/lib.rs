@@ -12,3 +12,5 @@ pub mod wire;
 pub mod capability;
 pub mod quota;
 pub mod scheduler;
+
+pub mod exchange;
