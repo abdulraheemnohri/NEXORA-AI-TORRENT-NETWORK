@@ -13,7 +13,7 @@ NNPS defines decentralized protocols for exchanging content-addressed artifacts,
 | Identity | NEXORA identity binding v1 | Bind transport key to Ed25519 identity and local trust | Implemented |
 | Message envelope | NMEP /nexora/nmep/1.0.0 | Signed messages, network scope, replay metadata, hop budget | Integrated into TCP artifact exchange |
 | Discovery | /nexora/discovery/1.0.0 | Signed expiring peer advertisements | Local layer |
-| DHT | /nexora/dht/1.0.0 | Find-node and peer-record exchange | Contract only; live overlay pending |
+| DHT | /nexora/dht/1.0.0 | Find-node and peer-record exchange | Message contract + bounded iterative lookup state machine; live overlay pending |
 | Artifact exchange | /aitorrent/exchange/1.0.0 | Manifest and verified pieces | TCP session implementation |
 | Agent tasks | /agenttorrent/task/1.0.0 | Signed task manifests and leases | Local contracts |
 | Group coordination | MLS profile | Secure group task coordination | Planned; use RFC 9420 implementation |
@@ -44,7 +44,7 @@ NAT traversal uses direct IPv4/IPv6, authenticated hole punching and optional re
 
 ## DHT and routing
 
-Use Kademlia-style XOR distance over 256-bit peer and content identifiers. Initial research parameters: k=20 records, alpha=3 parallel queries, bounded deadlines, signed expiring records and strict per-peer quotas. These are experimental defaults, not proven global-scale settings.
+Use Kademlia-style XOR distance over 256-bit peer and content identifiers. The `kademlia` module implements a transport-independent lookup state machine: it validates signed peer records, caps the candidate shortlist at 256, schedules at most alpha=3 concurrent queries, tracks in-flight/queried/failed peers, and returns the nearest k=20 candidates. The caller remains responsible for authenticated network requests, deadlines, bootstrap peers and passing responses to the state machine. These are experimental defaults, not proven global-scale settings.
 
 DHT values are hints, not truth. Verify peer signatures, sequence, expiry, address policy and transport identity. Public advertisements must not permit arbitrary loopback, link-local or private-address dialing. Local-network discovery is a separate scope.
 
@@ -86,4 +86,4 @@ Protocol changes require a public specification, reference implementation, test 
 
 ## Status warning
 
-NMEP v1 is a prototype, not a production cryptographic certification. TCP artifact exchange now uses NMEP after the Noise identity binding and local trust check. The DHT has message and local service contracts, not a live global overlay. QUIC, MLS, HPKE, key rotation, distributed revocation, NAT traversal, canonical binary codec and external audit remain future work.
+NMEP v1 is a prototype, not a production cryptographic certification. TCP artifact exchange now uses NMEP after the Noise identity binding and local trust check. The DHT has message and local service contracts plus a bounded iterative lookup state machine, but no live network query orchestration or global overlay. QUIC, MLS, HPKE, key rotation, distributed revocation, NAT traversal, canonical binary codec and external audit remain future work.
