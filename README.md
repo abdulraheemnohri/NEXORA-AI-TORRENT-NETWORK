@@ -60,3 +60,11 @@ Downloaded content is never executed automatically. Remote tasks require sandbox
 
 ## No GitHub Actions
 This project intentionally contains no GitHub Actions workflow files.
+
+## Network protocol and scale architecture
+
+- [NEXORA Network Protocol Suite v0.1](docs/NEXORA_NETWORK_PROTOCOL.md)
+- [Trillion-identity decentralized architecture](docs/TRILLION_SCALE_ARCHITECTURE.md)
+- NMEP v1 signed envelope reference implementation: `src/protocol.rs`; DHT envelope codec: `src/dht.rs`.
+
+These are experimental designs. The trillion-identity target is an architecture goal, not a measured capacity claim. Live global DHT, QUIC, NAT traversal, distributed revocation and external security review remain incomplete.
