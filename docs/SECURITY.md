@@ -28,3 +28,12 @@ All peer messages, remote manifests, artifact bytes, agent task descriptions, an
 
 ## Operational warning
 Do not expose a raw TCP/QUIC listener or remote execution endpoint to the public internet yet. Noise session primitives exist, but no socket listener/dialer, handshake timeout, connection admission, or trust-bound identity adapter exists. Keep networking disabled.
+
+
+## Local identity key files
+
+The Ed25519 application identity is created without overwriting an existing file and stored as a 32-byte private key. On Unix-like systems it is restricted to owner-only permissions (0600); loading rejects symlinks, non-regular files, wrong lengths and group/world-readable permissions.
+
+The Noise X25519 transport identity is stored separately as a versioned JSON file containing private and public key bytes. It is written with owner-only Unix permissions, rejects symlinks and validates the keypair by completing a local Noise handshake. Windows ACL enforcement and OS-native secure key-store integrations are still pending; protect the identity directory manually on Windows.
+
+Never copy private identity files to another node. Exchange only the Ed25519 public key and approve it locally using the trust command. Trust is directional: both peers must approve one another.
