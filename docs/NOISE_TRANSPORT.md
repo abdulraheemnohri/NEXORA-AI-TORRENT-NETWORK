@@ -82,3 +82,14 @@ Module: `src/tcp_listener.rs`.
 The callback receives a Noise-encrypted session, not an authorized NEXORA identity. It must exchange an `IdentityBinding` over the encrypted channel and call `verify_and_authorize` against the session's remote static key, handshake hash and local trust store before dispatching exchange messages. The listener intentionally does not auto-approve peers or invoke the low-level exchange handler.
 
 The callback is responsible for closing idle sessions and must not block forever: orderly shutdown waits for active callbacks. This thread-per-connection implementation is a conservative initial adapter; an async runtime or bounded worker pool can replace it after load testing.
+
+
+## Authenticated exchange session bridge
+
+Module: `src/session.rs`.
+
+`serve_exchange_session` sends the local signed identity binding, receives and verifies the remote binding against the Noise remote static key and handshake hash, and requires the remote identity to be locally allowed before entering the request loop. Every exchange request is then passed through the trust-enforcing handler.
+
+Control messages use the versioned JSON wire codec. A piece response consists of a validated `PieceHeader` followed by encrypted binary chunks. Each chunk carries an 8-byte big-endian offset; offsets must be contiguous and each encrypted frame remains within the Noise plaintext ceiling. The receiver helper bounds the expected piece to the protocol's maximum piece size.
+
+The session function returns when the socket closes or a transport/protocol error occurs. A caller should treat such errors as connection termination. This bridge does not yet provide a complete peer-discovery service or persistent client download scheduler.
