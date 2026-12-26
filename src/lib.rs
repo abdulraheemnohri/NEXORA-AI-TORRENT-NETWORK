@@ -24,3 +24,5 @@ pub mod auth;
 pub mod tcp_listener;
 pub mod session;
 pub mod client;
+pub mod discovery;
+pub mod download;
