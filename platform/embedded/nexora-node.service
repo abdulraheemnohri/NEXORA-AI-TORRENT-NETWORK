@@ -6,6 +6,7 @@ After=network.target
 Type=simple
 User=nexora
 Group=nexora
+WorkingDirectory=/var/lib/nexora
 ExecStart=/usr/bin/nexora --config /etc/nexora/nexora.toml node listen --bind 127.0.0.1:9443
 Restart=on-failure
 RestartSec=10
