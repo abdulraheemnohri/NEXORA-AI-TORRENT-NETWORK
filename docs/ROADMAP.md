@@ -21,12 +21,14 @@
 - [x] Authenticated Noise session-to-exchange service bridge
 - [x] Outbound authenticated exchange client (ping, manifest, verified piece)
 - [x] Persistent resumable verified multi-peer download engine
-- [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)\n- [x] Coarse IPv4 /24 and IPv6 /48 peer-prefix diversity cap
+- [x] Signed peer advertisements and bounded XOR routing table (local discovery layer)
+- [x] Coarse IPv4 /24 and IPv6 /48 peer-prefix diversity cap
 - [x] Bounded DHT message contract and authenticated peer-record service
 - [x] NMEP v1 signed envelope prototype with network scoping, expiry, hop budget and bounded replay guard
 - [x] DHT message codec integration with signed NMEP envelopes
 - [x] Bounded per-sender NMEP sliding replay window with out-of-order delivery support
-- [x] Bounded iterative Kademlia lookup state machine (alpha=3, k=20, signed records, 256-candidate cap)\n- [ ] Live DHT queries, bootstrap discovery, replication and anti-eclipse routing
+- [x] Bounded iterative Kademlia lookup state machine (alpha=3, k=20, signed records, 256-candidate cap)
+- [ ] Live DHT queries, bootstrap discovery, replication and anti-eclipse routing
 - [ ] QUIC transport, NAT traversal and opaque relay protocol
 - [ ] Distributed key rotation, recovery and network-wide revocation
 - [x] Encrypted TCP manifest and piece exchange, seeding handler, per-peer quotas and resumable failover
@@ -48,5 +50,8 @@
 - [x] Node listen/connect CLI and resumable download command
 - [x] Stable C ABI and native build scripts
 - [ ] Native desktop/mobile application UIs and packaging
-- [x] NEXORA Network Protocol Suite v0.1 design\n- [x] Trillion-identity decentralized architecture and scale-test plan\n- [x] NMEP integration into authenticated TCP artifact control and piece-transfer paths
-- [ ] NMEP integration across DHT, discovery and agent message paths\n- [ ] Independent protocol and cryptographic security review\n
+- [x] NEXORA Network Protocol Suite v0.1 design
+- [x] Trillion-identity decentralized architecture and scale-test plan
+- [x] NMEP integration into authenticated TCP artifact control and piece-transfer paths
+- [ ] NMEP integration across DHT, discovery and agent message paths
+- [ ] Independent protocol and cryptographic security review
