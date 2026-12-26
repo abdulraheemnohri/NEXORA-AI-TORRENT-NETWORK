@@ -145,6 +145,9 @@ impl ReplayGuard {
             for old in self.order.drain(..remove) {self.seen.remove(&old);}
         }
         if self.seen.len()>=MAX_REPLAY_ENTRIES { anyhow::bail!("Replay guard capacity reached"); }
+        if !self.highest_sequence.contains_key(&envelope.sender_peer_id) && self.highest_sequence.len()>=MAX_REPLAY_ENTRIES {
+            anyhow::bail!("Replay guard peer capacity reached");
+        }
         if let Some(last)=self.highest_sequence.get(&envelope.sender_peer_id) {
             if envelope.sequence<=*last { anyhow::bail!("Envelope sequence replay or regression"); }
         }
