@@ -1,0 +1,26 @@
+[Unit]
+Description=NEXORA decentralized AI-Torrent node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexora
+Group=nexora
+WorkingDirectory=/var/lib/nexora
+ExecStart=/usr/bin/nexora --config /etc/nexora/nexora.toml node listen --bind 0.0.0.0:9443
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/nexora
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+MemoryDenyWriteExecute=true
+TasksMax=128
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
