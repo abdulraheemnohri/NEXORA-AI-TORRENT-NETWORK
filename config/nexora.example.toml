@@ -23,4 +23,6 @@ max_task_seconds=900
 max_memory_mb=512
 [security]
 identity_file="./identity/node.key"
+noise_identity_file="./identity/noise.json"
+trust_file="./identity/trust.json"
 allow_unsigned_manifests=false
