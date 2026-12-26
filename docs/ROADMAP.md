@@ -18,7 +18,8 @@
 - [x] Bounded TCP Noise session adapter with I/O deadlines and frame limits
 - [x] Session-bound Ed25519 identity binding and explicit trust authorization
 - [x] TCP listener and bounded connection admission
-- [ ] Authenticated session-to-exchange service integration
+- [x] Authenticated Noise session-to-exchange service bridge
+- [ ] Outbound exchange client and resumable multi-peer download scheduler
 - [ ] DHT, peer discovery and peer reputation
 - [ ] Network piece exchange, resume, seeding, quotas and rate limits
 - [ ] Model-aware scheduling and runtime adapters
