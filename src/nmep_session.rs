@@ -132,7 +132,7 @@ mod tests {
         payload.extend_from_slice(&0u32.to_be_bytes());
         payload.extend_from_slice(&1u32.to_be_bytes());
         payload.extend_from_slice(&(FRAGMENT_DATA_BYTES as u32).to_be_bytes());
-        payload.extend(std::iter::repeat_n(255u8,FRAGMENT_DATA_BYTES));
+        payload.extend(vec![255u8;FRAGMENT_DATA_BYTES]);
         let envelope=Envelope::sign(&key,DEFAULT_NETWORK_ID,"fragment-test",Some("group-test".into()),
             1,unix_time().unwrap(),60,8,CONTROL_TYPE,payload).unwrap();
         let encoded=envelope.encode().unwrap();
