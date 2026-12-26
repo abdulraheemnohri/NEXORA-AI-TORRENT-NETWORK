@@ -38,6 +38,8 @@ impl NmepChannel {
         if bytes.is_empty()||bytes.len()>MAX_APPLICATION_MESSAGE_BYTES {anyhow::bail!("NMEP application message size is invalid");}
         let count=bytes.len().div_ceil(FRAGMENT_DATA_BYTES);
         if count>u32::MAX as usize {anyhow::bail!("NMEP fragment count overflow");}
+        let first_sequence=self.send_sequence.checked_add(1).ok_or_else(||anyhow::anyhow!("NMEP send sequence exhausted"))?;
+        let group_id=format!("group-{}-{}",blake3::hash(self.local_key.verifying_key().as_bytes()).to_hex(),first_sequence);
         for (index,chunk) in bytes.chunks(FRAGMENT_DATA_BYTES).enumerate() {
             self.send_sequence=self.send_sequence.checked_add(1).ok_or_else(||anyhow::anyhow!("NMEP send sequence exhausted"))?;
             let mut payload=Vec::with_capacity(FRAGMENT_HEADER_BYTES+chunk.len());
@@ -47,7 +49,7 @@ impl NmepChannel {
             payload.extend_from_slice(chunk);
             let now=unix_time()?;
             let message_id=format!("{}-{}",blake3::hash(self.local_key.verifying_key().as_bytes()).to_hex(),self.send_sequence);
-            let envelope=Envelope::sign(&self.local_key,&self.network_id,&message_id,None,
+            let envelope=Envelope::sign(&self.local_key,&self.network_id,&message_id,Some(group_id.clone()),
                 self.send_sequence,now,crate::protocol::MAX_TTL_SECONDS.min(120),8,message_type,payload)?;
             let encoded=envelope.encode()?;
             if encoded.len()>MAX_ENVELOPE_BYTES {anyhow::bail!("NMEP encoded fragment exceeds envelope limit");}
@@ -59,12 +61,15 @@ impl NmepChannel {
     fn receive_message(&mut self,expected_type:&str)->anyhow::Result<Vec<u8>> {
         let first=self.receive_envelope(expected_type)?;
         let (count,total)=fragment_shape(&first)?;
+        let group_id=first.correlation_id.clone().ok_or_else(||anyhow::anyhow!("NMEP fragment group ID is missing"))?;
         let mut output=Vec::with_capacity(total);
         append_fragment(&mut output,&first,0,count,total)?;
         for index in 1..count {
             let next=self.receive_envelope(expected_type)?;
             let (next_count,next_total)=fragment_shape(&next)?;
-            if next_count!=count||next_total!=total {anyhow::bail!("NMEP fragment metadata changed mid-message");}
+            if next_count!=count||next_total!=total||next.correlation_id.as_deref()!=Some(group_id.as_str()) {
+                anyhow::bail!("NMEP fragment metadata or group ID changed mid-message");
+            }
             append_fragment(&mut output,&next,index,count,total)?;
         }
         if output.len()!=total {anyhow::bail!("NMEP reassembled message length mismatch");}
