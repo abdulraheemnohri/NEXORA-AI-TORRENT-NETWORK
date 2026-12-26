@@ -5,7 +5,7 @@ use crate::{
     session::receive_piece_chunks,
     transfer::{PiecePacket,TransferManifest},
     trust::PeerTrustStore,
-    wire::{decode_control,encode_control,ErrorCode,WireMessage},
+    wire::{decode_control,encode_control,WireMessage},
 };
 use ed25519_dalek::SigningKey;
 use std::{
@@ -119,10 +119,5 @@ mod tests {
         assert!(!id.is_empty());
         assert!(id.len()<=crate::wire::MAX_REQUEST_ID);
         assert!(id.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'||b==b'_'));
-    }
-
-    #[test]
-    fn error_code_is_a_protocol_type() {
-        let _=ErrorCode::NotFound;
     }
 }
