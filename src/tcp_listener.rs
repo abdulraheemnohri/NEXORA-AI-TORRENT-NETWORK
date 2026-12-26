@@ -11,7 +11,7 @@ use std::{
 pub const DEFAULT_MAX_CONNECTIONS:usize=64;
 pub const ACCEPT_POLL_INTERVAL:Duration=Duration::from_millis(20);
 
-type SessionHandler=dyn Fn(NoiseTcpSession)+Send+Sync+'static;
+pub type SessionHandler=dyn Fn(NoiseTcpSession)+Send+Sync+'static;
 
 /// Owns a TCP accept loop. Each accepted connection gets one bounded worker thread.
 /// The callback must perform signed identity binding and trust authorization before
