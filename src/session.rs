@@ -1,0 +1,117 @@
+//! Authenticated Noise session to AI-Torrent exchange protocol bridge.
+use crate::{
+    auth::{AuthenticatedPeer,IdentityBinding},
+    exchange::{ExchangeReply,ExchangeService},
+    tcp_transport::NoiseTcpSession,
+    transfer::PiecePacket,
+    trust::PeerTrustStore,
+    wire::{decode_control,encode_control,WireMessage},
+};
+use ed25519_dalek::SigningKey;
+
+pub const PIECE_CHUNK_PREFIX_BYTES:usize=8;
+pub const MAX_PIECE_CHUNK_BYTES:usize=crate::noise_transport::MAX_NOISE_PLAINTEXT_BYTES-PIECE_CHUNK_PREFIX_BYTES;
+
+/// Exchange signed identity bindings in both directions, authorize the remote peer,
+/// then serve requests until the peer closes or the connection fails.
+pub fn serve_exchange_session(
+    mut session:NoiseTcpSession,
+    local_signing_key:&SigningKey,
+    local_noise_public:&[u8],
+    trust:&PeerTrustStore,
+    exchange:&mut ExchangeService,
+)->anyhow::Result<AuthenticatedPeer> {
+    let local_binding=IdentityBinding::create(
+        local_signing_key,local_noise_public,session.handshake_hash()
+    )?;
+    let local_bytes=serde_json::to_vec(&local_binding)?;
+    session.send(&local_bytes)?;
+    let remote_bytes=session.receive()?;
+    if remote_bytes.len()>16*1024 { anyhow::bail!("Identity binding exceeds limit"); }
+    let remote_binding:IdentityBinding=serde_json::from_slice(&remote_bytes)?;
+    let peer=remote_binding.verify_and_authorize(
+        session.remote_static_key(),session.handshake_hash(),trust
+    )?;
+
+    loop {
+        let frame=match session.receive() {
+            Ok(bytes)=>bytes,
+            Err(error)=>return Err(error),
+        };
+        let request=match decode_control(&frame) {
+            Ok(message)=>message,
+            Err(error)=> {
+                let _=session.shutdown();
+                return Err(error);
+            }
+        };
+        let reply=exchange.handle_trusted(
+            trust,peer.peer_id(),peer.ed25519_public_key_hex(),request
+        );
+        match reply {
+            ExchangeReply::Control(message)=>session.send(&encode_control(&message)?)?,
+            ExchangeReply::Piece{header,packet}=>{
+                session.send(&encode_control(&header)?)?;
+                send_piece_chunks(&mut session,&packet)?;
+            }
+        }
+    }
+}
+
+fn send_piece_chunks(session:&mut NoiseTcpSession,packet:&PiecePacket)->anyhow::Result<()> {
+    for (index,chunk) in packet.data.chunks(MAX_PIECE_CHUNK_BYTES).enumerate() {
+        let offset=(index as u64).checked_mul(MAX_PIECE_CHUNK_BYTES as u64)
+            .ok_or_else(||anyhow::anyhow!("Piece chunk offset overflow"))?;
+        let mut frame=Vec::with_capacity(PIECE_CHUNK_PREFIX_BYTES+chunk.len());
+        frame.extend_from_slice(&offset.to_be_bytes());
+        frame.extend_from_slice(chunk);
+        session.send(&frame)?;
+    }
+    Ok(())
+}
+
+/// Receive exactly the number of chunks implied by a validated piece header.
+/// The caller must first validate the header against its transfer manifest.
+pub fn receive_piece_chunks(
+    session:&mut NoiseTcpSession,
+    expected_length:usize,
+)->anyhow::Result<Vec<u8>> {
+    if expected_length==0 || expected_length>crate::transfer::MAX_PIECE_SIZE as usize {
+        anyhow::bail!("Expected piece length is outside the supported range");
+    }
+    let mut output=Vec::with_capacity(expected_length);
+    let mut expected_offset=0usize;
+    while expected_offset<expected_length {
+        let frame=session.receive()?;
+        if frame.len()<=PIECE_CHUNK_PREFIX_BYTES { anyhow::bail!("Piece chunk is empty"); }
+        let offset=u64::from_be_bytes(frame[..8].try_into()?);
+        if offset!=expected_offset as u64 { anyhow::bail!("Piece chunk offset is not contiguous"); }
+        let chunk=&frame[PIECE_CHUNK_PREFIX_BYTES..];
+        let remaining=expected_length-expected_offset;
+        if chunk.len()>MAX_PIECE_CHUNK_BYTES || chunk.len()>remaining {
+            anyhow::bail!("Piece chunk exceeds expected length");
+        }
+        output.extend_from_slice(chunk);
+        expected_offset=expected_offset.checked_add(chunk.len())
+            .ok_or_else(||anyhow::anyhow!("Piece length overflow"))?;
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn piece_chunk_boundaries_cover_maximum_piece() {
+        let total=crate::transfer::MAX_PIECE_SIZE as usize;
+        let chunks=total.div_ceil(MAX_PIECE_CHUNK_BYTES);
+        assert!(chunks>1);
+        assert_eq!((chunks-1)*MAX_PIECE_CHUNK_BYTES,total-MAX_PIECE_CHUNK_BYTES*(chunks-1));
+    }
+
+    #[test]
+    fn chunk_prefix_is_fixed_width() {
+        assert_eq!(PIECE_CHUNK_PREFIX_BYTES,8);
+    }
+}
