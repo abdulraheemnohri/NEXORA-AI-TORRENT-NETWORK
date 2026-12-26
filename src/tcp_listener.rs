@@ -42,9 +42,7 @@ impl TcpNodeListener {
         let worker=thread::Builder::new().name("nexora-tcp-accept".into()).spawn(move|| {
             let mut workers:Vec<JoinHandle<()>>=Vec::new();
             while !stop_thread.load(Ordering::Acquire) {
-                workers.retain(|worker| {
-                    if worker.is_finished() { let _=worker.join(); false } else { true }
-                });
+                workers.retain(|worker| !worker.is_finished());
                 match listener.accept() {
                     Ok((stream,_remote)) => {
                         let reserved=active.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|
