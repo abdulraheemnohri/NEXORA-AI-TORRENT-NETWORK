@@ -55,18 +55,23 @@ impl NoiseHandshake {
         if !self.state.is_handshake_finished() { anyhow::bail!("Noise handshake is not complete"); }
         let remote_static=self.state.get_remote_static()
             .ok_or_else(||anyhow::anyhow!("Remote static key is missing"))?.to_vec();
+        let handshake_hash: [u8; 32] = self.state.get_handshake_hash().try_into()
+            .map_err(|_| anyhow::anyhow!("Unexpected Noise handshake hash length"))?;
         let transport=self.state.into_transport_mode()?;
-        Ok(NoiseTransport { state:transport, remote_static })
+        Ok(NoiseTransport { state:transport, remote_static, handshake_hash })
     }
 }
 
 pub struct NoiseTransport {
     state: TransportState,
     remote_static: Vec<u8>,
+    handshake_hash: [u8; 32],
 }
 
 impl NoiseTransport {
     pub fn remote_static_key(&self)->&[u8] { &self.remote_static }
+    /// Session-specific Noise handshake hash for signed application identity binding.
+    pub fn handshake_hash(&self)->&[u8; 32] { &self.handshake_hash }
 
     /// Encrypt one application frame. Noise maintains independent directional nonces.
     pub fn encrypt(&mut self, plaintext:&[u8])->anyhow::Result<Vec<u8>> {
